@@ -285,6 +285,11 @@ input.ci-marker {
   <span class="toolbar-title">PForm2 Editor</span>
   <div class="tb-sep"></div>
   <label class="tb-btn" title="Open HTML">📂 Open<input type="file" accept=".html" style="display:none" onchange="openFile(this)"></label>
+  <input id="fname" type="text" value="template" title="File name"
+    style="padding:2px 6px;border:1px solid #555;background:#1e1e1e;color:#ccc;border-radius:3px;
+           font-size:12px;font-family:Arial;width:120px;height:24px;outline:none;"
+    onfocus="this.style.borderColor='#5090df'" onblur="this.style.borderColor='#555'">
+  <span style="color:#666;font-size:11px">.html</span>
   <button class="tb-btn green" onclick="saveHtml()">💾 Save</button>
   <button class="tb-btn" onclick="copyHtml()">📋 Copy</button>
   <div class="tb-sep"></div>
@@ -1209,8 +1214,10 @@ function generateHtml() {
 }
 
 function saveHtml() {
+  const raw = (document.getElementById('fname').value||'template').trim().replace(/\.html$/i,'');
+  const name = (raw||'template') + '.html';
   const blob=new Blob(['<!-- PForm2 template -->\n'+generateHtml()],{type:'text/html;charset=utf-8'});
-  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='template.html'; a.click();
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click();
 }
 function copyHtml() {
   navigator.clipboard.writeText(generateHtml()).then(()=>{
@@ -1222,6 +1229,8 @@ function copyHtml() {
 // ── Открытие файла ────────────────────────────────────────────────────────────
 function openFile(input) {
   const file=input.files[0]; if(!file)return;
+  // pre-fill filename field (strip .html extension)
+  document.getElementById('fname').value = file.name.replace(/\.html$/i,'');
   const reader=new FileReader();
   reader.onload=e=>parseTpl(e.target.result);
   reader.readAsText(file,'UTF-8');
