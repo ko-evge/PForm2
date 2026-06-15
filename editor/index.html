@@ -55,26 +55,99 @@ select.fmt-sel {
 }
 select.fmt-sel:focus { outline: none; border-color: #5090df; }
 
-/* Color swatches */
-.cpal { display: flex; gap: 3px; align-items: center; }
-.csw {
-  width: 17px; height: 17px; border-radius: 2px; border: 2px solid transparent;
-  cursor: pointer; flex-shrink: 0; transition: transform .1s;
+/* ── Color picker dropdown ──────────────────────────────────────────────────── */
+.clr-wrap { position: relative; display: inline-flex; }
+.clr-btn { display: flex; align-items: center; gap: 5px; }
+.clr-preview {
+  width: 14px; height: 14px; border-radius: 2px; flex-shrink: 0;
+  border: 1px solid #888;
+  background: repeating-linear-gradient(45deg,#555 0,#555 3px,#333 3px,#333 6px);
 }
-.csw:hover { border-color: #aaa; transform: scale(1.2); }
-.csw.active { border-color: #7eb3f7 !important; }
-.csw-none { background: repeating-linear-gradient(45deg,#444 0,#444 3px,#222 3px,#222 6px); border-color: #666 !important; }
+.clr-panel {
+  display: none; position: absolute; top: calc(100% + 4px); left: 0;
+  background: #252525; border: 1px solid #555; border-radius: 5px;
+  padding: 9px; z-index: 500; box-shadow: 0 6px 18px rgba(0,0,0,.5);
+  min-width: 186px;
+}
+.clr-panel.open { display: block; }
+.clr-grid { display: grid; grid-template-columns: repeat(6, 26px); gap: 3px; margin-bottom: 8px; }
+.clr-sw {
+  width: 26px; height: 26px; border-radius: 3px; border: 2px solid transparent;
+  cursor: pointer; transition: transform .1s, border-color .1s;
+}
+.clr-sw:hover { border-color: #aaa; transform: scale(1.12); }
+.clr-sw.active { border-color: #7eb3f7; }
+.clr-sw-none {
+  background: repeating-linear-gradient(45deg,#555 0,#555 4px,#333 4px,#333 8px);
+}
+.clr-row { display: flex; gap: 4px; align-items: center; border-top: 1px solid #444; padding-top: 7px; }
+.clr-hex {
+  flex: 1; background: #1a1a1a; border: 1px solid #555; color: #ccc;
+  padding: 3px 6px; border-radius: 3px; font-size: 11px; font-family: Consolas,monospace;
+  outline: none;
+}
+.clr-hex:focus { border-color: #5090df; }
+input[type=color].clr-native {
+  width: 26px; height: 26px; border: 1px solid #555; border-radius: 3px;
+  background: none; cursor: pointer; padding: 1px;
+}
+.clr-clear {
+  width: 26px; height: 26px; border: 1px solid #555; background: #333; color: #aaa;
+  border-radius: 3px; cursor: pointer; font-size: 13px; line-height: 1; display: flex;
+  align-items: center; justify-content: center;
+}
+.clr-clear:hover { background: #555; color: #fff; }
 
-/* Border buttons */
+/* ── Кнопки рамок ───────────────────────────────────────────────────────────── */
 .brd-row { display: flex; gap: 3px; }
 .brd-btn {
-  width: 24px; height: 22px; border: 1px solid #555; background: #2a2a2a;
+  width: 26px; height: 24px; border: 1px solid #555; background: #2a2a2a;
   cursor: pointer; border-radius: 3px; display: flex; align-items: center; justify-content: center;
   transition: background .1s;
 }
 .brd-btn:hover { background: #3a3a3a; }
 .brd-btn.active { background: #1a4a8a; border-color: #5090df; }
-.brd-btn svg { width: 13px; height: 13px; }
+.brd-btn svg { width: 14px; height: 14px; }
+
+/* ── Кнопки выравнивания ────────────────────────────────────────────────────── */
+.fmt-al { width: 28px; height: 24px; padding: 0; display: flex; align-items: center; justify-content: center; }
+.fmt-al svg { width: 15px; height: 13px; pointer-events: none; }
+
+/* ── Help modal ─────────────────────────────────────────────────────────────── */
+#help-overlay {
+  display: none; position: fixed; inset: 0; background: rgba(0,0,0,.65); z-index: 2000;
+  align-items: center; justify-content: center;
+}
+#help-overlay.open { display: flex; }
+#help-box {
+  background: #1e1e1e; border: 1px solid #555; border-radius: 6px;
+  width: 680px; max-width: 95vw; max-height: 88vh; overflow: hidden;
+  display: flex; flex-direction: column; font-family: Arial, sans-serif;
+  box-shadow: 0 8px 32px rgba(0,0,0,.7);
+}
+.help-head {
+  background: #2b2b2b; border-bottom: 1px solid #444;
+  padding: 10px 16px; display: flex; align-items: center; justify-content: space-between;
+}
+.help-head h2 { font-size: 14px; color: #7eb3f7; font-weight: bold; }
+.help-close {
+  width: 26px; height: 26px; border: 1px solid #555; background: #3a3a3a; color: #aaa;
+  border-radius: 4px; cursor: pointer; font-size: 16px; display: flex;
+  align-items: center; justify-content: center;
+}
+.help-close:hover { background: #6a1a1a; color: #ffaaaa; border-color: #8a2a2a; }
+.help-body { padding: 16px 20px; overflow-y: auto; color: #ccc; font-size: 12px; line-height: 1.6; }
+.help-body h3 { color: #7eb3f7; font-size: 12px; margin: 14px 0 5px; text-transform: uppercase; letter-spacing: .5px; border-bottom: 1px solid #333; padding-bottom: 3px; }
+.help-body h3:first-child { margin-top: 0; }
+.help-body table { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
+.help-body td { padding: 3px 8px; vertical-align: top; border-bottom: 1px solid #2a2a2a; }
+.help-body td:first-child { width: 220px; white-space: nowrap; }
+.help-body code {
+  font-family: Consolas, monospace; font-size: 11px;
+  background: #0d1117; color: #79c0ff; padding: 1px 5px; border-radius: 3px;
+}
+.help-body .ex { color: #a6e3a1; }
+.help-body .note { color: #888; font-size: 11px; font-style: italic; }
 
 /* ── Рабочая область ───────────────────────────────────────────────────────── */
 .editor-wrap { padding: 20px; overflow: auto; min-height: calc(100vh - 100px); }
@@ -208,17 +281,19 @@ input.ci-marker {
   <div class="tb-sep"></div>
   <button class="tb-btn blue" onclick="togglePreview()">▶ Превью</button>
   <button class="tb-btn" onclick="toggleHtml()">HTML</button>
+  <div class="tb-sep"></div>
+  <button class="tb-btn" onclick="showHelp()" title="Справка по форматам">? Справка</button>
 </div>
 
 <!-- ── Format bar ─────────────────────────────────────────────────────────── -->
 <div class="format-bar">
   <!-- Шрифт -->
-  <button class="fmt-btn fmt-b" id="btn-b" onclick="fmtBold()"   title="Ctrl+B">B</button>
-  <button class="fmt-btn fmt-i" id="btn-i" onclick="fmtItalic()" title="Ctrl+I">I</button>
+  <button class="fmt-btn fmt-b" id="btn-b" onclick="fmtBold()"   title="Жирный (Ctrl+B)">B</button>
+  <button class="fmt-btn fmt-i" id="btn-i" onclick="fmtItalic()" title="Курсив (Ctrl+I)">I</button>
   <select class="fmt-sel" id="sel-sz" onchange="fmtSize(this.value)" title="Размер шрифта">
-    <option value="">—</option>
+    <option value="">px</option>
     <option value="9">9</option><option value="10">10</option>
-    <option value="11">11</option><option value="12" selected>12</option>
+    <option value="11">11</option><option value="12">12</option>
     <option value="13">13</option><option value="14">14</option>
     <option value="16">16</option><option value="18">18</option>
     <option value="20">20</option><option value="24">24</option>
@@ -226,42 +301,59 @@ input.ci-marker {
 
   <div class="tb-sep"></div>
 
-  <!-- Выравнивание -->
-  <span class="fl">Выравн.:</span>
-  <button class="fmt-btn fmt-al" id="al-l" onclick="fmtAlign('left')"   title="По левому краю">≡</button>
-  <button class="fmt-btn fmt-al" id="al-c" onclick="fmtAlign('center')" title="По центру">≡</button>
-  <button class="fmt-btn fmt-al" id="al-r" onclick="fmtAlign('right')"  title="По правому краю">≡</button>
+  <!-- Выравнивание — разные SVG-иконки -->
+  <button class="fmt-btn fmt-al" id="al-l" onclick="fmtAlign('left')"   title="По левому краю">
+    <svg viewBox="0 0 15 13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <line x1="1" y1="2"  x2="14" y2="2"/>
+      <line x1="1" y1="6"  x2="9"  y2="6"/>
+      <line x1="1" y1="10" x2="11" y2="10"/>
+    </svg>
+  </button>
+  <button class="fmt-btn fmt-al" id="al-c" onclick="fmtAlign('center')" title="По центру">
+    <svg viewBox="0 0 15 13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <line x1="1"   y1="2"  x2="14"  y2="2"/>
+      <line x1="3.5" y1="6"  x2="11.5" y2="6"/>
+      <line x1="2"   y1="10" x2="13"  y2="10"/>
+    </svg>
+  </button>
+  <button class="fmt-btn fmt-al" id="al-r" onclick="fmtAlign('right')"  title="По правому краю">
+    <svg viewBox="0 0 15 13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <line x1="1"  y1="2"  x2="14" y2="2"/>
+      <line x1="6"  y1="6"  x2="14" y2="6"/>
+      <line x1="4"  y1="10" x2="14" y2="10"/>
+    </svg>
+  </button>
 
   <div class="tb-sep"></div>
 
-  <!-- Фон -->
-  <span class="fl">Фон:</span>
-  <div class="cpal" id="cpal">
-    <div class="csw csw-none active" data-c=""       onclick="fmtBg(this,'')"       title="Нет"></div>
-    <div class="csw" style="background:#fff;border:1px solid #ccc" data-c="#ffffff" onclick="fmtBg(this,'#ffffff')" title="Белый"></div>
-    <div class="csw" style="background:#dce6f1" data-c="#dce6f1"   onclick="fmtBg(this,'#dce6f1')" title="Голубой"></div>
-    <div class="csw" style="background:#e2efda" data-c="#e2efda"   onclick="fmtBg(this,'#e2efda')" title="Зелёный"></div>
-    <div class="csw" style="background:#fff2cc" data-c="#fff2cc"   onclick="fmtBg(this,'#fff2cc')" title="Жёлтый"></div>
-    <div class="csw" style="background:#fce4d6" data-c="#fce4d6"   onclick="fmtBg(this,'#fce4d6')" title="Оранжевый"></div>
-    <div class="csw" style="background:#ededed" data-c="#ededed"   onclick="fmtBg(this,'#ededed')" title="Серый"></div>
-    <div class="csw" style="background:#d0e0ff" data-c="#d0e0ff"   onclick="fmtBg(this,'#d0e0ff')" title="Синий"></div>
-    <div class="csw" style="background:#ffd7d7" data-c="#ffd7d7"   onclick="fmtBg(this,'#ffd7d7')" title="Красный"></div>
-    <div class="csw" style="background:#f4ccff" data-c="#f4ccff"   onclick="fmtBg(this,'#f4ccff')" title="Фиол."></div>
-    <div class="csw" style="background:#1a3a5c" data-c="#1a3a5c"   onclick="fmtBg(this,'#1a3a5c')" title="Тёмный"></div>
+  <!-- Цвет фона — dropdown -->
+  <div class="clr-wrap" id="bg-wrap">
+    <button class="fmt-btn clr-btn" id="bg-btn" onclick="toggleClr('bg')" title="Цвет фона ячейки">
+      <span class="clr-preview" id="bg-prev"></span> Фон ▾
+    </button>
+    <div class="clr-panel" id="bg-panel">
+      <div class="clr-grid" id="bg-grid"></div>
+      <div class="clr-row">
+        <input type="color" class="clr-native" id="bg-native" oninput="applyClr('bg',this.value)" title="Выбрать цвет">
+        <input type="text"  class="clr-hex"    id="bg-hex"    placeholder="#rrggbb" maxlength="7" onchange="applyClrHex('bg',this.value)" spellcheck="false">
+        <button class="clr-clear" onclick="applyClr('bg','')" title="Убрать цвет">✕</button>
+      </div>
+    </div>
   </div>
 
-  <div class="tb-sep"></div>
-
-  <!-- Цвет текста -->
-  <span class="fl">Текст:</span>
-  <div class="cpal" id="fcpal">
-    <div class="csw csw-none active" data-c=""       onclick="fmtFc(this,'')"       title="Авто"></div>
-    <div class="csw" style="background:#000"          data-c="#000000" onclick="fmtFc(this,'#000000')" title="Чёрный"></div>
-    <div class="csw" style="background:#fff;border:1px solid #ccc" data-c="#ffffff" onclick="fmtFc(this,'#ffffff')" title="Белый"></div>
-    <div class="csw" style="background:#1a3a8a"       data-c="#1a3a8a" onclick="fmtFc(this,'#1a3a8a')" title="Синий"></div>
-    <div class="csw" style="background:#155a15"       data-c="#155a15" onclick="fmtFc(this,'#155a15')" title="Зелёный"></div>
-    <div class="csw" style="background:#8a1515"       data-c="#8a1515" onclick="fmtFc(this,'#8a1515')" title="Красный"></div>
-    <div class="csw" style="background:#777"          data-c="#777777" onclick="fmtFc(this,'#777777')" title="Серый"></div>
+  <!-- Цвет текста — dropdown -->
+  <div class="clr-wrap" id="fc-wrap">
+    <button class="fmt-btn clr-btn" id="fc-btn" onclick="toggleClr('fc')" title="Цвет текста">
+      <span class="clr-preview" id="fc-prev"></span> Текст ▾
+    </button>
+    <div class="clr-panel" id="fc-panel">
+      <div class="clr-grid" id="fc-grid"></div>
+      <div class="clr-row">
+        <input type="color" class="clr-native" id="fc-native" oninput="applyClr('fc',this.value)" title="Выбрать цвет">
+        <input type="text"  class="clr-hex"    id="fc-hex"    placeholder="#rrggbb" maxlength="7" onchange="applyClrHex('fc',this.value)" spellcheck="false">
+        <button class="clr-clear" onclick="applyClr('fc','')" title="Убрать цвет">✕</button>
+      </div>
+    </div>
   </div>
 
   <div class="tb-sep"></div>
@@ -269,20 +361,20 @@ input.ci-marker {
   <!-- Рамки -->
   <span class="fl">Рамка:</span>
   <div class="brd-row">
-    <div class="brd-btn active" id="brd-none"  title="Нет"         onclick="fmtBrd(this,'')">
-      <svg viewBox="0 0 13 13" fill="none" stroke="#888" stroke-width="1" stroke-dasharray="2,2"><rect x="1" y="1" width="11" height="11"/></svg></div>
-    <div class="brd-btn" id="brd-all"   title="Все рамки"    onclick="fmtBrd(this,'all')">
-      <svg viewBox="0 0 13 13" fill="none" stroke="#ccc" stroke-width="1.2"><rect x="1" y="1" width="11" height="11"/><line x1="6.5" y1="1" x2="6.5" y2="12"/><line x1="1" y1="6.5" x2="12" y2="6.5"/></svg></div>
-    <div class="brd-btn" id="brd-outer" title="Внешняя"      onclick="fmtBrd(this,'outer')">
-      <svg viewBox="0 0 13 13" fill="none" stroke="#ccc" stroke-width="1.5"><rect x="1" y="1" width="11" height="11"/></svg></div>
-    <div class="brd-btn" id="brd-bot"   title="Снизу"        onclick="fmtBrd(this,'bottom')">
-      <svg viewBox="0 0 13 13" fill="none" stroke="#ccc" stroke-width="1.5"><line x1="1" y1="12" x2="12" y2="12"/></svg></div>
-    <div class="brd-btn" id="brd-tb"    title="Верх+Низ"     onclick="fmtBrd(this,'topbottom')">
-      <svg viewBox="0 0 13 13" fill="none" stroke="#ccc" stroke-width="1.5"><line x1="1" y1="1" x2="12" y2="1"/><line x1="1" y1="12" x2="12" y2="12"/></svg></div>
+    <div class="brd-btn active" id="brd-none"  title="Без рамки"    onclick="fmtBrd(this,'')">
+      <svg viewBox="0 0 14 14" fill="none" stroke="#666" stroke-width="1" stroke-dasharray="2,2"><rect x="1" y="1" width="12" height="12"/></svg></div>
+    <div class="brd-btn" id="brd-all"   title="Все рамки"     onclick="fmtBrd(this,'all')">
+      <svg viewBox="0 0 14 14" fill="none" stroke="#ccc" stroke-width="1.3"><rect x="1" y="1" width="12" height="12"/><line x1="7" y1="1" x2="7" y2="13"/><line x1="1" y1="7" x2="13" y2="7"/></svg></div>
+    <div class="brd-btn" id="brd-outer" title="Внешняя рамка"  onclick="fmtBrd(this,'outer')">
+      <svg viewBox="0 0 14 14" fill="none" stroke="#ccc" stroke-width="1.8"><rect x="1" y="1" width="12" height="12"/></svg></div>
+    <div class="brd-btn" id="brd-bot"   title="Только снизу"   onclick="fmtBrd(this,'bottom')">
+      <svg viewBox="0 0 14 14" fill="none" stroke="#ccc" stroke-width="1.8"><line x1="1" y1="13" x2="13" y2="13"/></svg></div>
+    <div class="brd-btn" id="brd-tb"    title="Сверху и снизу" onclick="fmtBrd(this,'topbottom')">
+      <svg viewBox="0 0 14 14" fill="none" stroke="#ccc" stroke-width="1.8"><line x1="1" y1="1" x2="13" y2="1"/><line x1="1" y1="13" x2="13" y2="13"/></svg></div>
   </div>
 
   <div class="tb-sep"></div>
-  <button class="fmt-btn" onclick="applyRowFmt()">→ Строка</button>
+  <button class="fmt-btn" onclick="applyRowFmt()" title="Применить формат текущей ячейки ко всей строке">→ Строка</button>
 </div>
 
 <!-- ── Редактор ───────────────────────────────────────────────────────────── -->
@@ -338,6 +430,70 @@ input.ci-marker {
   <div class="ctx-item" onclick="ctxAct('row-clear')">Очистить строку</div>
   <div class="ctx-sep"></div>
   <div class="ctx-item" onclick="ctxAct('insert-block')">Вставить блок...</div>
+</div>
+
+<!-- ── Help modal ─────────────────────────────────────────────────────────── -->
+<div id="help-overlay" onclick="if(event.target===this)hideHelp()">
+  <div id="help-box">
+    <div class="help-head">
+      <h2>Справка по форматам PForm2</h2>
+      <button class="help-close" onclick="hideHelp()">✕</button>
+    </div>
+    <div class="help-body">
+
+      <h3>Маркеры строк (колонка «Маркер блока»)</h3>
+      <table>
+        <tr><td><code>{blockname}</code></td><td>Начало блока. Строка маркера в вывод не попадает.</td></tr>
+        <tr><td><code>{/}</code></td><td>Конец блока. Строки вне блоков движком игнорируются.</td></tr>
+        <tr><td><em>(пусто)</em></td><td>Строка-разделитель между блоками — в шаблон не включается.</td></tr>
+      </table>
+
+      <h3>Поля данных</h3>
+      <table>
+        <tr><td><code>{$field}</code></td><td>Вывести значение поля <em>field</em> как строку.</td></tr>
+        <tr><td><code>{$field:flags}</code></td><td>Вывести с форматированием — см. флаги ниже.</td></tr>
+        <tr><td><code>{$field:SUM(N),f2}</code></td><td>Вывести и <strong>накапливать</strong> в N уровней аккумулятора. Уровни 1..N независимы.</td></tr>
+      </table>
+
+      <h3>Флаги форматирования</h3>
+      <table>
+        <tr><td><code>f0</code></td><td>Целое число &nbsp;<span class="ex">→ 1 234</span></td></tr>
+        <tr><td><code>f2</code></td><td>2 знака после запятой &nbsp;<span class="ex">→ 1 234,56</span></td></tr>
+        <tr><td><code>f4</code></td><td>4 знака после запятой &nbsp;<span class="ex">→ 1 234,5600</span></td></tr>
+        <tr><td><code>z</code></td><td>Подавить нули — если значение = 0, вывести пусто.</td></tr>
+        <tr><td><code>s</code></td><td>Подавить повтор — если значение то же, что в предыдущей строке, вывести пусто.</td></tr>
+        <tr><td><code>mNN</code></td><td>Максимум NN символов, остаток обрезается. Пример: <code>m40</code></td></tr>
+      </table>
+
+      <h3>Аккумуляторы (суммы)</h3>
+      <table>
+        <tr><td><code>{$qty:SUM(2),f2}</code></td><td>В блоке <em>item</em> — накапливать <em>qty</em> в уровни 1 и 2 одновременно.</td></tr>
+        <tr><td><code>{$SUM($qty,1):f2}</code></td><td>В блоке <em>footer</em> — вывести аккумулятор уровня 1 поля <em>qty</em> и обнулить его.</td></tr>
+        <tr><td><code>{$SUM($qty,2):f2}</code></td><td>В блоке <em>total</em> — вывести аккумулятор уровня 2 поля <em>qty</em> и обнулить его.</td></tr>
+      </table>
+      <p class="note">Разные поля полностью независимы: <code>qty[1]</code> и <code>amount[1]</code> — разные ячейки памяти.</p>
+
+      <h3>Системные поля</h3>
+      <table>
+        <tr><td><code>{$__rownum__}</code></td><td>Номер строки внутри текущего блока (1, 2, 3…).</td></tr>
+        <tr><td><code>{$__pagenum__}</code></td><td>Номер текущей страницы.</td></tr>
+        <tr><td><code>{$__linesLeft__}</code></td><td>Строк до конца страницы (для разрывов страниц).</td></tr>
+      </table>
+
+      <h3>Клавиши редактора</h3>
+      <table>
+        <tr><td><code>Enter</code></td><td>Добавить строку ниже текущей.</td></tr>
+        <tr><td><code>Tab / Shift+Tab</code></td><td>Переход вперёд / назад между ячейками.</td></tr>
+        <tr><td><code>Ctrl+B / Ctrl+I</code></td><td>Жирный / Курсив для текущей ячейки.</td></tr>
+        <tr><td><code>Ctrl+Z / Ctrl+Y</code></td><td>Отменить / Повторить действие.</td></tr>
+        <tr><td><code>Alt+↑ / Alt+↓</code></td><td>Переместить строку вверх / вниз.</td></tr>
+        <tr><td><code>Alt+Delete</code></td><td>Удалить текущую строку.</td></tr>
+        <tr><td>ПКМ (правая кнопка)</td><td>Контекстное меню: строки, колонки, блоки.</td></tr>
+        <tr><td>Drag по границе столбца / строки</td><td>Изменить ширину / высоту.</td></tr>
+      </table>
+
+    </div>
+  </div>
 </div>
 
 <!-- Drag overlay -->
@@ -597,14 +753,6 @@ function fmtBold()   { fmtMut(c=>c.bold   =!c.bold); }
 function fmtItalic() { fmtMut(c=>c.italic =!c.italic); }
 function fmtSize(v)  { fmtMut(c=>c.fontSize=v?+v:0); }
 function fmtAlign(a) { fmtMut(c=>c.align  = c.align===a?'':a); }
-function fmtBg(el,v) {
-  fmtMut(c=>c.bg=v);
-  document.querySelectorAll('#cpal .csw').forEach(s=>s.classList.toggle('active',s.dataset.c===v));
-}
-function fmtFc(el,v) {
-  fmtMut(c=>c.fc=v);
-  document.querySelectorAll('#fcpal .csw').forEach(s=>s.classList.toggle('active',s.dataset.c===v));
-}
 function fmtBrd(el,v) {
   fmtMut(c=>c.border=v);
   document.querySelectorAll('.brd-btn').forEach(b=>b.classList.remove('active'));
@@ -618,23 +766,118 @@ function applyRowFmt() {
   snapshot(); render(true);
 }
 
+// ── Color picker dropdowns ────────────────────────────────────────────────────
+const BG_COLORS = [
+  {c:'',        label:'Нет'},
+  {c:'#ffffff', label:'Белый'},
+  {c:'#f5f5f5', label:'Светло-серый'},
+  {c:'#ededed', label:'Серый'},
+  {c:'#dce6f1', label:'Голубой'},
+  {c:'#e2efda', label:'Зелёный'},
+  {c:'#fff2cc', label:'Жёлтый'},
+  {c:'#fce4d6', label:'Персиковый'},
+  {c:'#ffd7d7', label:'Розовый'},
+  {c:'#f4ccff', label:'Сиреневый'},
+  {c:'#d0e0ff', label:'Синий'},
+  {c:'#1a3a5c', label:'Тёмно-синий'},
+];
+const FC_COLORS = [
+  {c:'',        label:'Авто'},
+  {c:'#000000', label:'Чёрный'},
+  {c:'#333333', label:'Тёмно-серый'},
+  {c:'#777777', label:'Серый'},
+  {c:'#ffffff', label:'Белый'},
+  {c:'#1a3a8a', label:'Тёмно-синий'},
+  {c:'#155a15', label:'Тёмно-зелёный'},
+  {c:'#8a1515', label:'Тёмно-красный'},
+  {c:'#c66000', label:'Оранжевый'},
+  {c:'#5c007a', label:'Фиолетовый'},
+  {c:'#005c5c', label:'Бирюзовый'},
+  {c:'#4a3000', label:'Коричневый'},
+];
+
+function buildClrGrid(type, palette) {
+  const grid = document.getElementById(`${type}-grid`);
+  grid.innerHTML = palette.map(({c,label}) => {
+    const bg = c
+      ? `background:${c};${c==='#ffffff'?'border:1px solid #888;':''}`
+      : `background:repeating-linear-gradient(45deg,#555 0,#555 4px,#333 4px,#333 8px);`;
+    return `<div class="clr-sw" style="${bg}" data-c="${c}" title="${label}"
+               onclick="applyClr('${type}','${c}')"></div>`;
+  }).join('');
+}
+
+function toggleClr(type) {
+  const panel = document.getElementById(`${type}-panel`);
+  const isOpen = panel.classList.contains('open');
+  document.querySelectorAll('.clr-panel.open').forEach(p=>p.classList.remove('open'));
+  if (!isOpen) panel.classList.add('open');
+}
+
+function applyClr(type, val) {
+  fmtMut(c => { if(type==='bg') c.bg=val; else c.fc=val; });
+  closeAllClr();
+  updateClrPreview(type, val);
+  syncClrSwatches(type, val);
+}
+
+function applyClrHex(type, val) {
+  const v = val.trim();
+  if (v && !/^#[0-9a-fA-F]{6}$/.test(v)) return;
+  applyClr(type, v);
+}
+
+function closeAllClr() {
+  document.querySelectorAll('.clr-panel.open').forEach(p=>p.classList.remove('open'));
+}
+
+function updateClrPreview(type, val) {
+  const prev = document.getElementById(`${type}-prev`);
+  if (val) {
+    prev.style.background = val;
+    prev.style.backgroundImage = '';
+  } else {
+    prev.style.background = '';
+    prev.style.backgroundImage =
+      'repeating-linear-gradient(45deg,#555 0,#555 3px,#333 3px,#333 6px)';
+  }
+  // sync hex input
+  const hex = document.getElementById(`${type}-hex`);
+  if (hex) hex.value = val;
+  // sync native color input
+  const nat = document.getElementById(`${type}-native`);
+  if (nat && /^#[0-9a-fA-F]{6}$/.test(val)) nat.value = val;
+}
+
+function syncClrSwatches(type, val) {
+  document.querySelectorAll(`#${type}-grid .clr-sw`)
+    .forEach(s => s.classList.toggle('active', s.dataset.c === val));
+}
+
+// Close color panels on outside click
+document.addEventListener('click', e => {
+  if (!e.target.closest('.clr-wrap')) closeAllClr();
+});
+
 function syncFmtBar() {
   const c=curCell()||mkCell();
   document.getElementById('btn-b').classList.toggle('active',c.bold);
   document.getElementById('btn-i').classList.toggle('active',c.italic);
-  const sz=document.getElementById('sel-sz');
-  sz.value = c.fontSize?String(c.fontSize):'';
-  document.querySelectorAll('#cpal .csw').forEach(s=>s.classList.toggle('active',s.dataset.c===c.bg));
-  document.querySelectorAll('#fcpal .csw').forEach(s=>s.classList.toggle('active',s.dataset.c===c.fc));
-  ['al-l','al-c','al-r'].forEach(id=>{
-    const m={'al-l':'left','al-c':'center','al-r':'right'};
-    document.getElementById(id).classList.toggle('active',c.align===m[id]);
-  });
+  document.getElementById('sel-sz').value = c.fontSize ? String(c.fontSize) : '';
+  // alignment
+  const alMap = {'al-l':'left','al-c':'center','al-r':'right'};
+  Object.entries(alMap).forEach(([id,a]) =>
+    document.getElementById(id).classList.toggle('active', c.align===a));
+  // color previews + swatches
+  updateClrPreview('bg', c.bg||'');
+  updateClrPreview('fc', c.fc||'');
+  syncClrSwatches('bg', c.bg||'');
+  syncClrSwatches('fc', c.fc||'');
+  // border
   const bmap={'':'brd-none','all':'brd-all','outer':'brd-outer','bottom':'brd-bot','topbottom':'brd-tb'};
   document.querySelectorAll('.brd-btn').forEach(b=>b.classList.remove('active'));
-  const bid=bmap[c.border||']']||'brd-none';
-  const bel=document.getElementById(bmap[c.border||'']||'brd-none');
-  if(bel) bel.classList.add('active');
+  const bel = document.getElementById(bmap[c.border||'']||'brd-none');
+  if (bel) bel.classList.add('active');
 }
 
 // ── Строки / колонки ──────────────────────────────────────────────────────────
@@ -953,7 +1196,14 @@ document.addEventListener('keydown',e=>{
   }
 });
 
+// ── Help ──────────────────────────────────────────────────────────────────────
+function showHelp() { document.getElementById('help-overlay').classList.add('open'); }
+function hideHelp() { document.getElementById('help-overlay').classList.remove('open'); }
+document.addEventListener('keydown', e => { if(e.key==='F1'){e.preventDefault();showHelp();} });
+
 // ── Старт ─────────────────────────────────────────────────────────────────────
+buildClrGrid('bg', BG_COLORS);
+buildClrGrid('fc', FC_COLORS);
 initDefault();
 snapshot();
 render(false);
