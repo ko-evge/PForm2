@@ -1,0 +1,85 @@
+<!-- PForm2 template -->
+<table style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:12px;width:100%;">
+
+  <tr><td>{header}</td><td colspan="8"></td></tr>
+  <tr><td></td><td colspan="8" style="font-size:16px;font-weight:bold;padding:6px 0;">COMPANY INVOICE</td></tr>
+  <tr><td></td><td colspan="8" style="height:8px;"></td></tr>
+  <tr><td></td>
+    <td style="font-weight:bold;">Invoice #:</td>
+    <td style="font-weight:bold;">{$doc_number}</td>
+    <td></td>
+    <td style="font-weight:bold;">Date:</td>
+    <td style="font-weight:bold;">{$doc_date}</td>
+    <td></td><td></td><td></td>
+  </tr>
+  <tr><td></td>
+    <td style="font-weight:bold;">Supplier:</td>
+    <td colspan="4">{$supplier}</td>
+    <td></td><td></td><td></td>
+  </tr>
+  <tr><td></td>
+    <td style="font-weight:bold;">Warehouse:</td>
+    <td>{$warehouse}</td>
+    <td></td>
+    <td style="font-weight:bold;">Order #:</td>
+    <td>{$order_num}</td>
+    <td></td><td></td><td></td>
+  </tr>
+  <tr><td></td>
+    <td style="font-weight:bold;">Comment:</td>
+    <td colspan="4">{$comment}</td>
+    <td></td><td></td><td></td>
+  </tr>
+  <tr><td></td><td colspan="8" style="height:8px;"></td></tr>
+  <tr><td>{/}</td><td colspan="8"></td></tr>
+
+  <tr><td>{colheads}</td>
+    <td style="font-weight:bold;background-color:#dddddd;border:1px solid #000;text-align:center;">#</td>
+    <td style="font-weight:bold;background-color:#dddddd;border:1px solid #000;text-align:center;">Part №</td>
+    <td style="font-weight:bold;background-color:#dddddd;border:1px solid #000;text-align:center;">Description</td>
+    <td style="font-weight:bold;background-color:#dddddd;border:1px solid #000;text-align:center;">Qty</td>
+    <td style="font-weight:bold;background-color:#dddddd;border:1px solid #000;text-align:center;">Unit</td>
+    <td style="font-weight:bold;background-color:#dddddd;border:1px solid #000;text-align:center;">Price</td>
+    <td style="font-weight:bold;background-color:#dddddd;border:1px solid #000;text-align:center;">Cost</td>
+    <td style="font-weight:bold;background-color:#dddddd;border:1px solid #000;text-align:center;">Total</td>
+  </tr>
+  <tr><td>{/}</td><td colspan="8"></td></tr>
+
+  <tr><td>{data}</td>
+    <td style="border:1px solid #ccc;text-align:center;">{$__rownum__}</td>
+    <td style="border:1px solid #ccc;">{$part_no}</td>
+    <td style="border:1px solid #ccc;">{$description}</td>
+    <td style="border:1px solid #ccc;text-align:right;">{$qty:f4}</td>
+    <td style="border:1px solid #ccc;text-align:center;">{$unit}</td>
+    <td style="border:1px solid #ccc;text-align:right;">{$price:f2}</td>
+    <td style="border:1px solid #ccc;text-align:right;">{$cost:f2}</td>
+    <td style="border:1px solid #ccc;text-align:right;">{$total:f2}</td>
+  </tr>
+  <tr><td>{/}</td><td colspan="8"></td></tr>
+
+  <tr><td>{serial}</td>
+    <td></td><td></td>
+    <td style="background-color:#eeeeee;border:1px solid #000;text-align:center;">Serial Number</td>
+    <td colspan="5"></td>
+  </tr>
+  <tr><td></td>
+    <td></td><td></td>
+    <td style="border:1px solid #ccc;">{$part_no_s}</td>
+    <td colspan="5"></td>
+  </tr>
+  <tr><td>{/}</td><td colspan="8"></td></tr>
+
+  <tr><td>{endReport}</td><td colspan="8" style="height:8px;"></td></tr>
+  <tr><td></td>
+    <td colspan="3" style="font-weight:bold;background-color:#dddddd;border:1px solid #000;padding:4px 6px;">TOTAL:</td>
+    <td style="font-weight:bold;background-color:#dddddd;border-top:1px solid #000;border-bottom:1px solid #000;text-align:right;">{$total_qty:f4}</td>
+    <td style="background-color:#dddddd;border-top:1px solid #000;border-bottom:1px solid #000;"></td>
+    <td style="background-color:#dddddd;border-top:1px solid #000;border-bottom:1px solid #000;"></td>
+    <td style="background-color:#dddddd;border-top:1px solid #000;border-bottom:1px solid #000;"></td>
+    <td style="font-weight:bold;background-color:#dddddd;border:1px solid #000;text-align:right;">{$total_sum:f2}</td>
+  </tr>
+  <tr><td></td><td colspan="8" style="height:12px;"></td></tr>
+  <tr><td></td><td colspan="8">Accountant Manager Date: ___________</td></tr>
+  <tr><td>{/}</td><td colspan="8"></td></tr>
+
+</table>
