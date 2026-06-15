@@ -113,12 +113,12 @@ input[type=color].clr-native {
 .fmt-al { width: 28px; height: 24px; padding: 0; display: flex; align-items: center; justify-content: center; }
 .fmt-al svg { width: 15px; height: 13px; pointer-events: none; }
 
-/* ── Help modal ─────────────────────────────────────────────────────────────── */
-#help-overlay {
+/* ── Help & Guide modals ───────────────────────────────────────────────────── */
+#help-overlay, #guide-overlay {
   display: none; position: fixed; inset: 0; background: rgba(0,0,0,.65); z-index: 2000;
-  align-items: center; justify-content: center;
+  align-items: center; justify-content: center; overflow-y: auto; padding: 20px;
 }
-#help-overlay.open { display: flex; }
+#help-overlay.open, #guide-overlay.open { display: flex; }
 #help-box {
   background: #1e1e1e; border: 1px solid #555; border-radius: 6px;
   width: 680px; max-width: 95vw; max-height: 88vh; overflow: hidden;
@@ -307,6 +307,7 @@ input.ci-marker {
   <button class="tb-btn" onclick="togglePreview()">▶ Preview</button>
   <button class="tb-btn" onclick="toggleHtml()">HTML</button>
   <div class="tb-sep"></div>
+  <button class="tb-btn" onclick="showGuide()" title="Step-by-step guide">📖 Guide</button>
   <button class="tb-btn" onclick="showHelp()" title="Format reference">? Help</button>
 </div>
 
@@ -466,6 +467,93 @@ input.ci-marker {
       <button class="tb-btn red" onclick="hideView()">✕ Close</button>
     </div>
     <div id="view-content"></div>
+  </div>
+</div>
+
+<!-- ── Guide modal ────────────────────────────────────────────────────────── -->
+<div id="guide-overlay" onclick="if(event.target===this)hideGuide()">
+  <div id="help-box" style="width:760px">
+    <div class="help-head">
+      <h2>📖 PForm2 Template Guide</h2>
+      <button class="help-close" onclick="hideGuide()">✕</button>
+    </div>
+    <div class="help-body">
+
+      <h3>1. Structure of a template</h3>
+      <p style="margin-bottom:8px">A template is an HTML table. The <b style="color:#7eb3f7">first column (Block Marker)</b> controls which block each row belongs to. The remaining columns are your report data.</p>
+      <table>
+        <tr><td style="width:140px"><code>Block Marker</code></td><td><b>Column B</b></td><td><b>Column C</b></td><td><b>Column D</b></td></tr>
+        <tr><td><code>{title}</code></td><td colspan="3">Report for period: {$period}</td></tr>
+        <tr><td><code>{/}</code></td><td colspan="3"><span class="note">— end of block —</span></td></tr>
+        <tr><td><em>(empty)</em></td><td colspan="3"><span class="note">— separator row, ignored —</span></td></tr>
+        <tr><td><code>{item}</code></td><td>{$name}</td><td>{$qty:SUM(2),f2,z}</td><td>{$amount:SUM(2),f2,z}</td></tr>
+        <tr><td><code>{/}</code></td><td colspan="3"><span class="note">— end of block —</span></td></tr>
+        <tr><td><code>{footer}</code></td><td>Total:</td><td>{$SUM($qty,1):f2}</td><td>{$SUM($amount,1):f2}</td></tr>
+        <tr><td><code>{/}</code></td><td colspan="3"><span class="note">— end of block —</span></td></tr>
+      </table>
+
+      <h3>2. Block types</h3>
+      <table>
+        <tr><td style="width:180px"><b>Single-row block</b></td><td>Data is a plain object <code>{}</code>. Block renders once. Use for headers, titles, page totals.</td></tr>
+        <tr><td><b>Repeating block</b></td><td>Data is an array <code>[]</code>. Block renders once per element. Use for data rows.</td></tr>
+        <tr><td><b>Multi-row block</b></td><td>Multiple rows between <code>{blockname}</code> and <code>{/}</code>. All rows repeat together per element.</td></tr>
+      </table>
+
+      <h3>3. Step-by-step: create a simple report</h3>
+      <table>
+        <tr><td style="width:32px;color:#7eb3f7;font-weight:bold;font-size:14px">①</td>
+            <td><b>Add a title block.</b> In the Block Marker column type <code>{title}</code>. In column B write <code>Report: {$period}</code>. On the next row type <code>{/}</code>.</td></tr>
+        <tr><td style="color:#7eb3f7;font-weight:bold;font-size:14px">②</td>
+            <td><b>Add a column header block.</b> Type <code>{colhdr}</code>, fill the cells with column names (<b>bold</b>, background color). Close with <code>{/}</code>.</td></tr>
+        <tr><td style="color:#7eb3f7;font-weight:bold;font-size:14px">③</td>
+            <td><b>Add a data block.</b> Type <code>{item}</code>. Fill cells: <code>{$name}</code>, <code>{$qty:SUM(2),f2,z}</code>, <code>{$amount:SUM(2),f2,z}</code>. Close with <code>{/}</code>.<br>
+                <span class="note">SUM(2) means "accumulate into 2 levels". Level 1 = group subtotal, level 2 = grand total.</span></td></tr>
+        <tr><td style="color:#7eb3f7;font-weight:bold;font-size:14px">④</td>
+            <td><b>Add a subtotal block.</b> Type <code>{footer}</code>. In the sum columns put <code>{$SUM($qty,1):f2}</code> — this outputs and resets level 1 accumulator. Close with <code>{/}</code>.</td></tr>
+        <tr><td style="color:#7eb3f7;font-weight:bold;font-size:14px">⑤</td>
+            <td><b>Add a grand total block.</b> Type <code>{total}</code>. Use <code>{$SUM($qty,2):f2}</code> for level 2 accumulator. Close with <code>{/}</code>.</td></tr>
+        <tr><td style="color:#7eb3f7;font-weight:bold;font-size:14px">⑥</td>
+            <td><b>Format cells.</b> Use the format bar: bold, font size, background color, borders, alignment. Select a cell first — then apply formatting.</td></tr>
+        <tr><td style="color:#7eb3f7;font-weight:bold;font-size:14px">⑦</td>
+            <td><b>Test with View.</b> Click <b>👁 View</b>. A JSON panel appears — fill in test data matching your block names, then click Render. The report renders with real formatting and computed sums.</td></tr>
+        <tr><td style="color:#7eb3f7;font-weight:bold;font-size:14px">⑧</td>
+            <td><b>Save.</b> Enter a filename, click <b>💾 Save</b>. The file goes to your Downloads folder. Pass it to the PForm2 engine on the server.</td></tr>
+      </table>
+
+      <h3>4. Test data JSON format</h3>
+      <table>
+        <tr><td style="vertical-align:top;padding-top:6px;width:55%"><pre style="font-size:11px;font-family:Consolas,monospace;color:#a6e3a1;background:#0d1117;padding:8px;border-radius:4px;white-space:pre">{
+  "title":  { "period": "2026" },
+  "colhdr": {},
+  "item": [
+    { "name": "Widget A", "qty": "10", "amount": "500.00" },
+    { "name": "Widget B", "qty": "5",  "amount": "250.00" }
+  ],
+  "footer": {},
+  "total":  {}
+}</pre></td>
+          <td style="vertical-align:top;padding-left:12px">
+            <p style="margin-bottom:6px"><b style="color:#ccc">Rules:</b></p>
+            <ul style="padding-left:16px;line-height:1.9">
+              <li>Top-level keys = block names</li>
+              <li>Single object <code>{}</code> → block renders once</li>
+              <li>Array <code>[]</code> → block repeats per element</li>
+              <li>For footer/total blocks with accumulators — pass <code>{}</code> (sums are computed from item rows)</li>
+              <li><code>__rownum__</code> auto-generated if omitted</li>
+            </ul>
+          </td>
+        </tr>
+      </table>
+
+      <h3>5. Using the saved template with PForm2</h3>
+      <table>
+        <tr><td style="width:260px"><code>TemplateCompiler::parseHtmlBlocks($html)</code></td><td>Parse the saved template file into blocks</td></tr>
+        <tr><td><code>$engine->renderBlock('title', $data)</code></td><td>Render a single-row block with data</td></tr>
+        <tr><td><code>foreach($rows as $r) $engine->renderBlock('item', $r)</code></td><td>Render repeating block</td></tr>
+        <tr><td><code>$engine->renderBlock('footer', [])</code></td><td>Render footer (accumulators output automatically)</td></tr>
+      </table>
+
+    </div>
   </div>
 </div>
 
@@ -1342,12 +1430,14 @@ document.addEventListener('keydown',e=>{
   }
 });
 
-// ── Help ──────────────────────────────────────────────────────────────────────
+// ── Help & Guide ──────────────────────────────────────────────────────────────
 function showHelp() { document.getElementById('help-overlay').classList.add('open'); }
 function hideHelp() { document.getElementById('help-overlay').classList.remove('open'); }
+function showGuide() { document.getElementById('guide-overlay').classList.add('open'); }
+function hideGuide() { document.getElementById('guide-overlay').classList.remove('open'); }
 document.addEventListener('keydown', e => {
   if(e.key==='F1'){e.preventDefault();showHelp();}
-  if(e.key==='Escape'){hideView();hideHelp();}
+  if(e.key==='Escape'){hideView();hideHelp();hideGuide();}
 });
 
 // ── Старт ─────────────────────────────────────────────────────────────────────
