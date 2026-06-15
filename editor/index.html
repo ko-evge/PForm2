@@ -1020,37 +1020,53 @@ function toggleHtml() {
   p.style.display='block'; p.scrollIntoView({behavior:'smooth'});
 }
 
+function renderRows(data) {
+  const states = computeStates();
+  let out = '';
+  let curBlock = null;
+
+  rows.forEach((row, ri) => {
+    const st = states[ri];
+    if (st.type === 'end')     { curBlock = null; return; }
+    if (st.type === 'outside') return;
+
+    if (st.type === 'start') {
+      curBlock = st.blockName;
+      // marker row itself contains content — render it once with first data item
+      const bd = data[curBlock];
+      if (bd === undefined) return;
+      const rowData = Array.isArray(bd) ? (bd[0] || {}) : bd;
+      out += renderOneRow(row, rowData);
+      return;
+    }
+
+    // type === 'content'
+    const bd = data[curBlock];
+    if (bd === undefined) return;
+    const dataArr = Array.isArray(bd) ? bd : [bd];
+    dataArr.forEach(rowData => { out += renderOneRow(row, rowData); });
+  });
+
+  return out;
+}
+
+function renderOneRow(row, rowData) {
+  let s = `<tr style="height:${row.height}px">`;
+  row.cells.forEach((c, ci) => {
+    const val = substitute(c.v, rowData);
+    const style = buildOutStyle(c) + `width:${colWidths[ci]}px;`;
+    s += `<td style="${style}">${val}</td>`;
+  });
+  return s + '</tr>';
+}
+
 function showView() {
   let data;
   try { data = JSON.parse(document.getElementById('pv-json').value); }
   catch(e) { alert('JSON error: '+e.message); return; }
 
-  const states = computeStates();
-  let out = '<table style="border-collapse:collapse;width:100%;font-family:Arial,sans-serif;font-size:12px">';
-  let curBlock = null;
-
-  rows.forEach((row, ri) => {
-    const st = states[ri];
-    if (st.type==='end')    { curBlock=null; return; }
-    if (st.type==='start')  { curBlock=st.blockName; return; }
-    if (st.type==='outside') return;
-
-    const blockData = data[curBlock];
-    if (blockData === undefined) return;
-
-    const dataArr = Array.isArray(blockData) ? blockData : [blockData];
-    dataArr.forEach(rowData => {
-      out += `<tr style="height:${row.height}px">`;
-      row.cells.forEach((c, ci) => {
-        const val = substitute(c.v, rowData);
-        const style = buildOutStyle(c) + `width:${colWidths[ci]}px;`;
-        out += `<td style="${style}">${val}</td>`;
-      });
-      out += '</tr>';
-    });
-  });
-
-  out += '</table>';
+  const out = '<table style="border-collapse:collapse;width:100%;font-family:Arial,sans-serif;font-size:12px">'
+    + renderRows(data) + '</table>';
   document.getElementById('view-content').innerHTML = out;
   document.getElementById('view-overlay').classList.add('open');
 }
@@ -1064,33 +1080,8 @@ function runPreview() {
   try { data = JSON.parse(document.getElementById('pv-json').value); }
   catch(e) { alert('JSON error: '+e.message); return; }
 
-  const states = computeStates();
-  let out = '<table style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:12px">';
-  let curBlock = null;
-
-  rows.forEach((row, ri) => {
-    const st = states[ri];
-    if (st.type==='end')   { curBlock=null; return; }
-    if (st.type==='start') { curBlock=st.blockName; return; }
-    if (st.type==='outside') return;
-
-    // Блок найден — получить данные
-    const blockData = data[curBlock];
-    if (blockData === undefined) return;
-
-    const dataArr = Array.isArray(blockData) ? blockData : [blockData];
-    dataArr.forEach(rowData => {
-      out += '<tr>';
-      row.cells.forEach(c => {
-        const val = substitute(c.v, rowData);
-        const style = buildOutStyle(c);
-        out += `<td style="${style}">${val}</td>`;
-      });
-      out += '</tr>';
-    });
-  });
-
-  out += '</table>';
+  const out = '<table style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:12px">'
+    + renderRows(data) + '</table>';
   document.getElementById('pv-out').innerHTML = out;
 }
 
