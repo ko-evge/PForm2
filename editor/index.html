@@ -405,6 +405,11 @@ input.ci-marker {
     <div class="brd-btn" id="brd-tb"    title="Top & bottom" onclick="fmtBrd(this,'topbottom')">
       <svg viewBox="0 0 14 14" fill="none" stroke="#ccc" stroke-width="1.8"><line x1="1" y1="1" x2="13" y2="1"/><line x1="1" y1="13" x2="13" y2="13"/></svg></div>
   </div>
+  <select class="fmt-sel" id="sel-bw" onchange="fmtBrdW(+this.value)" title="Border width" style="width:52px">
+    <option value="1">1px</option>
+    <option value="2">2px</option>
+    <option value="3">3px</option>
+  </select>
 
   <div class="tb-sep"></div>
   <button class="fmt-btn" onclick="applyRowFmt()" title="Apply current cell format to entire row">→ Row</button>
@@ -651,8 +656,8 @@ let rows = [], colCount = 4, colWidths = [];
 let selRow = 0, focCell = { ri: 0, ci: -1 };
 const DEF_W = 150, DEF_H = 24;
 
-function mkCell(v='',bold=false,italic=false,fontSize=0,align='',bg='',fc='',border='') {
-  return { v, bold, italic, fontSize, align, bg, fc, border };
+function mkCell(v='',bold=false,italic=false,fontSize=0,align='',bg='',fc='',border='',borderW=1) {
+  return { v, bold, italic, fontSize, align, bg, fc, border, borderW };
 }
 function mkRow(marker, cells, height=DEF_H) { return { marker, height, cells }; }
 function emptyRow() { return Array.from({length:colCount}, () => mkCell()); }
@@ -816,7 +821,7 @@ function tdStyle(c) {
   let s = '';
   if (c.bg)     s += `background-color:${c.bg};`;
   if (c.align)  s += `text-align:${c.align};`;
-  s += borderCSS(c.border);
+  s += borderCSS(c.border, c.borderW);
   return s;
 }
 function inStyle(c) {
@@ -827,9 +832,9 @@ function inStyle(c) {
   if (c.fc)       s += `color:${c.fc};`;
   return s;
 }
-function borderCSS(b) {
+function borderCSS(b, w) {
   if (!b) return '';
-  const t = '1px solid #555';
+  const t = `${w||1}px solid #555`;
   if (b === 'all' || b === 'outer') return `border:${t};`;
   if (b === 'bottom')               return `border-bottom:${t};`;
   if (b === 'topbottom')            return `border-top:${t};border-bottom:${t};`;
@@ -894,6 +899,7 @@ function fmtBrd(el,v) {
   document.querySelectorAll('.brd-btn').forEach(b=>b.classList.remove('active'));
   el.classList.add('active');
 }
+function fmtBrdW(w) { fmtMut(c=>c.borderW=w); }
 function applyRowFmt() {
   const {ri}=focCell; if(!rows[ri])return;
   const src=curCell()||mkCell();
@@ -1016,6 +1022,7 @@ function syncFmtBar() {
   document.querySelectorAll('.brd-btn').forEach(b=>b.classList.remove('active'));
   const bel = document.getElementById(bmap[c.border||'']||'brd-none');
   if (bel) bel.classList.add('active');
+  document.getElementById('sel-bw').value = String(c.borderW||1);
 }
 
 // ── Строки / колонки ──────────────────────────────────────────────────────────
@@ -1276,7 +1283,7 @@ function buildOutStyle(c) {
   if (c.align)    s += `text-align:${c.align};`;
   if (c.bg)       s += `background-color:${c.bg};`;
   if (c.fc)       s += `color:${c.fc};`;
-  s += borderCSS(c.border);
+  s += borderCSS(c.border, c.borderW);
   s += 'padding:3px 7px;';
   return s;
 }
@@ -1291,7 +1298,7 @@ function buildTdAttr(c, width) {
   if (c.align)    s += `text-align:${c.align};`;
   if (c.bg)       s += `background-color:${c.bg};`;
   if (c.fc)       s += `color:${c.fc};`;
-  s += borderCSS(c.border);
+  s += borderCSS(c.border, c.borderW);
   return s ? ` style="${s}"` : '';
 }
 function hesc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
@@ -1366,7 +1373,8 @@ function parseTpl(html) {
         (st.match(/text-align\s*:\s*(\w+)/i)||[])[1]||'',
         (st.match(/background(?:-color)?\s*:\s*([^;]+)/i)||[])[1]?.trim()||'',
         (st.match(/(?<!background-)color\s*:\s*([^;]+)/i)||[])[1]?.trim()||'',
-        extractBorder(st)
+        extractBorder(st),
+        parseFloat((st.match(/border(?:-\w+)?\s*:\s*([\d.]+)px/i)||[])[1])||1
       ));
     }
     maxC=Math.max(maxC,cells.length);
