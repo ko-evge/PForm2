@@ -822,10 +822,10 @@ function inStyle(c) {
   return s;
 }
 function borderCSS(b) {
-  const t = '1px solid #999';
-  if (b==='all'||b==='outer') return `border:${t};`;
-  if (b==='bottom')           return `border-bottom:${t};`;
-  if (b==='topbottom')        return `border-top:${t};border-bottom:${t};`;
+  const t = '1px solid #333';
+  if (b==='all'||b==='outer') return `border:${t} !important;`;
+  if (b==='bottom')           return `border-bottom:${t} !important;`;
+  if (b==='topbottom')        return `border-top:${t} !important;border-bottom:${t} !important;`;
   return '';
 }
 function esc(s) {
