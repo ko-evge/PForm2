@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>PForm2 — Template Editor</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Consolas, 'Courier New', monospace; font-size: 13px; background: #1e1e2e; color: #cdd6f4; }
+
+/* ── Toolbar ─────────────────────────────────────────────────────────────── */
+.toolbar {
+  background: #181825;
+  border-bottom: 1px solid #313244;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.toolbar-title { font-size: 13px; font-weight: bold; color: #cba6f7; margin-right: 12px; }
+.toolbar-sep { width: 1px; height: 20px; background: #313244; margin: 0 4px; }
+
+button {
+  padding: 4px 11px;
+  border: 1px solid #45475a;
+  background: #313244;
+  color: #cdd6f4;
+  cursor: pointer;
+  border-radius: 4px;
+  font-size: 12px;
+  font-family: inherit;
+  transition: background 0.1s;
+}
+button:hover { background: #45475a; }
+button.btn-green  { background: #40a02b; border-color: #40a02b; color: #fff; }
+button.btn-green:hover { background: #4cc32c; }
+button.btn-blue   { background: #1e66f5; border-color: #1e66f5; color: #fff; }
+button.btn-blue:hover  { background: #2775ff; }
+button.btn-red    { background: #d20f39; border-color: #d20f39; color: #fff; }
+button.btn-red:hover   { background: #e8164a; }
+
+.toolbar-hint {
+  margin-left: auto;
+  font-size: 11px;
+  color: #6c7086;
+}
+
+/* ── Редактор ────────────────────────────────────────────────────────────── */
+.editor-wrap {
+  padding: 16px;
+  overflow-x: auto;
+}
+
+table#tpl {
+  border-collapse: collapse;
+  background: #1e1e2e;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+  border-radius: 6px;
+  overflow: hidden;
+  min-width: 700px;
+}
+
+table#tpl thead th {
+  background: #181825;
+  color: #6c7086;
+  font-size: 11px;
+  font-weight: normal;
+  padding: 4px 8px;
+  border: 1px solid #313244;
+  text-align: center;
+  letter-spacing: 0.05em;
+}
+table#tpl thead th.th-a { color: #cba6f7; }
+
+table#tpl tr { cursor: default; }
+table#tpl tr.selected-row { outline: 1px solid #89b4fa; outline-offset: -1px; }
+
+table#tpl td {
+  border: 1px solid #313244;
+  padding: 0;
+  min-width: 130px;
+}
+table#tpl td.col-a {
+  min-width: 150px;
+  width: 150px;
+}
+table#tpl td.col-n {
+  min-width: 30px;
+  width: 30px;
+  text-align: center;
+  color: #45475a;
+  font-size: 11px;
+  background: #181825 !important;
+  border-right: 1px solid #45475a;
+  user-select: none;
+  cursor: default;
+}
+
+input.cell-input {
+  width: 100%;
+  padding: 5px 8px;
+  border: none;
+  background: transparent;
+  color: #cdd6f4;
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 12px;
+  outline: none;
+}
+input.cell-input:focus {
+  background: #313244;
+  color: #cdd6f4;
+}
+input.cell-input::placeholder { color: #45475a; }
+
+/* Маркерная ячейка */
+input.cell-marker {
+  font-weight: bold;
+}
+
+/* ── Типы строк ──────────────────────────────────────────────────────────── */
+/* Начало блока */
+tr.row-start td                { background: #1e2030; }
+tr.row-start input.cell-marker { color: #89dceb; }
+
+/* Конец блока */
+tr.row-end td                  { background: #1e1e2e; }
+tr.row-end input.cell-marker   { color: #f38ba8; }
+
+/* Содержимое блока */
+tr.row-content td              { background: #181825; }
+tr.row-content input.cell-input { color: #a6e3a1; }
+
+/* Вне блока (между {/} и следующим {block}) */
+tr.row-outside td              { background: #1e1e2e; }
+tr.row-outside input.cell-input { color: #45475a; }
+
+/* ── Цветовые полосы блоков (левый бордер) ───────────────────────────────── */
+tr.bc-0 td.col-a { border-left: 3px solid #89b4fa; }
+tr.bc-1 td.col-a { border-left: 3px solid #a6e3a1; }
+tr.bc-2 td.col-a { border-left: 3px solid #f9e2af; }
+tr.bc-3 td.col-a { border-left: 3px solid #fab387; }
+tr.bc-4 td.col-a { border-left: 3px solid #cba6f7; }
+tr.bc-5 td.col-a { border-left: 3px solid #f38ba8; }
+tr.bc-6 td.col-a { border-left: 3px solid #89dceb; }
+
+tr.bc-0 td:not(.col-a):not(.col-n) { border-left-color: #313244; }
+
+/* ── Подсказки ───────────────────────────────────────────────────────────── */
+.statusbar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #181825;
+  border-top: 1px solid #313244;
+  padding: 4px 14px;
+  font-size: 11px;
+  color: #6c7086;
+  display: flex;
+  gap: 24px;
+}
+.statusbar span { color: #a6adc8; }
+.statusbar b { color: #89b4fa; }
+
+/* ── Превью ──────────────────────────────────────────────────────────────── */
+#preview-panel {
+  display: none;
+  margin: 0 16px 80px;
+  background: #181825;
+  border: 1px solid #313244;
+  border-radius: 6px;
+  padding: 16px;
+}
+#preview-panel h3 { color: #89b4fa; margin-bottom: 10px; font-size: 13px; }
+#preview-code {
+  white-space: pre;
+  font-size: 11px;
+  color: #a6e3a1;
+  overflow-x: auto;
+  max-height: 300px;
+  overflow-y: auto;
+}
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <span class="toolbar-title">PForm2 Template Editor</span>
+  <div class="toolbar-sep"></div>
+  <button onclick="addRowBelow()">+ Строка</button>
+  <button onclick="deleteSelectedRow()" class="btn-red">− Строка</button>
+  <div class="toolbar-sep"></div>
+  <button onclick="addCol()">+ Колонка</button>
+  <button onclick="deleteCol()" class="btn-red">− Колонка</button>
+  <div class="toolbar-sep"></div>
+  <button onclick="insertBlockTemplate()">Вставить блок</button>
+  <div class="toolbar-sep"></div>
+  <button onclick="togglePreview()" class="btn-blue">HTML &lt;/&gt;</button>
+  <button onclick="saveHtml()" class="btn-green">💾 Скачать HTML</button>
+  <button onclick="copyHtml()">📋 Копировать</button>
+  <span class="toolbar-hint">Enter — новая строка &nbsp;|&nbsp; Alt+↑/↓ — переместить &nbsp;|&nbsp; Del — удалить строку</span>
+</div>
+
+<div class="editor-wrap">
+  <table id="tpl">
+    <thead>
+      <tr id="col-headers"></tr>
+    </thead>
+    <tbody id="tpl-body"></tbody>
+  </table>
+</div>
+
+<div id="preview-panel">
+  <h3>Сгенерированный HTML (для PForm2)</h3>
+  <pre id="preview-code"></pre>
+</div>
+
+<div class="statusbar">
+  <span>Строка: <b id="sb-row">1</b></span>
+  <span>Блок: <b id="sb-block">—</b></span>
+  <span>Строк всего: <b id="sb-total">0</b></span>
+  <span>Блоков: <b id="sb-blocks">0</b></span>
+  <span style="margin-left:auto; color:#45475a;">
+    Колонка A = маркер блока: {name} / {/} / пусто
+    &nbsp;|&nbsp;
+    {$field:SUM(2),f2,z} &nbsp; {$SUM($field,1):f2}
+  </span>
+</div>
+
+<script>
+// ── Состояние ─────────────────────────────────────────────────────────────────
+let rows = [];
+let colCount = 4;
+let selectedRow = 0;
+let focusedCell = { ri: 0, ci: -1 };  // ci=-1 = колонка A
+
+// ── Инициализация шаблона ─────────────────────────────────────────────────────
+function initDefault() {
+  colCount = 4;
+  rows = [
+    { marker: '{title}',     cells: ['Отчёт за период: {$period}', '', '', ''] },
+    { marker: '{/}',         cells: ['', '', '', ''] },
+    { marker: '',            cells: ['', '', '', ''] },
+    { marker: '{colhdr}',    cells: ['№', 'Наименование', 'Кол-во', 'Сумма'] },
+    { marker: '{/}',         cells: ['', '', '', ''] },
+    { marker: '{item}',      cells: ['{$__rownum__}', '{$name}', '{$qty:SUM(2),f2,z}', '{$amount:SUM(2),f2,z}'] },
+    { marker: '{/}',         cells: ['', '', '', ''] },
+    { marker: '',            cells: ['', '', '', ''] },
+    { marker: '{footer}',    cells: ['Итого:', '', '{$SUM($qty,1):f2}', '{$SUM($amount,1):f2}'] },
+    { marker: '{/}',         cells: ['', '', '', ''] },
+    { marker: '{total}',     cells: ['ВСЕГО:', '', '{$SUM($qty,2):f2}', '{$SUM($amount,2):f2}'] },
+    { marker: '{/}',         cells: ['', '', '', ''] },
+  ];
+}
+
+// ── Вычисление состояния строк ────────────────────────────────────────────────
+function computeStates() {
+  let currentBlock = null;
+  let blockIdx = -1;
+  return rows.map(row => {
+    const m = (row.marker || '').trim();
+    if (m === '{/}') {
+      const prev = currentBlock;
+      const bi   = blockIdx;
+      currentBlock = null;
+      return { type: 'end', blockName: prev, blockIdx: bi };
+    }
+    const match = m.match(/^\{([a-zA-Z_]\w*)\}$/);
+    if (match) {
+      blockIdx = (blockIdx + 1) % 7;
+      currentBlock = match[1];
+      return { type: 'start', blockName: currentBlock, blockIdx };
+    }
+    if (currentBlock) {
+      return { type: 'content', blockName: currentBlock, blockIdx };
+    }
+    return { type: 'outside', blockName: null, blockIdx: -1 };
+  });
+}
+
+// ── Рендер ────────────────────────────────────────────────────────────────────
+function render(keepFocus) {
+  const states = computeStates();
+
+  // Заголовки колонок
+  const hdr = document.getElementById('col-headers');
+  let hdrHtml = '<th style="width:30px">#</th><th class="th-a">A — маркер блока</th>';
+  for (let ci = 0; ci < colCount; ci++) {
+    hdrHtml += `<th>${String.fromCharCode(66 + ci)}</th>`;
+  }
+  hdr.innerHTML = hdrHtml;
+
+  // Строки
+  const tbody = document.getElementById('tpl-body');
+  let html = '';
+  rows.forEach((row, ri) => {
+    const st = states[ri];
+    let rowClass = 'row-' + st.type;
+    let bcClass  = st.blockIdx >= 0 ? 'bc-' + st.blockIdx : '';
+    let selClass = ri === selectedRow ? 'selected-row' : '';
+
+    html += `<tr class="${rowClass} ${bcClass} ${selClass}" data-ri="${ri}" onclick="clickRow(${ri})">`;
+    html += `<td class="col-n">${ri + 1}</td>`;
+
+    // Колонка A
+    html += `<td class="col-a">
+      <input class="cell-input cell-marker"
+             value="${esc(row.marker)}"
+             placeholder="{name} / {/}"
+             data-ri="${ri}" data-ci="-1"
+             oninput="onInput(this)"
+             onfocus="onFocus(${ri}, -1)">
+    </td>`;
+
+    // Контентные колонки
+    for (let ci = 0; ci < colCount; ci++) {
+      const val = row.cells[ci] || '';
+      html += `<td>
+        <input class="cell-input"
+               value="${esc(val)}"
+               placeholder="${ci === 0 && st.type !== 'outside' ? '{$поле}' : ''}"
+               data-ri="${ri}" data-ci="${ci}"
+               oninput="onInput(this)"
+               onfocus="onFocus(${ri}, ${ci})">
+      </td>`;
+    }
+    html += `</tr>`;
+  });
+  tbody.innerHTML = html;
+
+  updateStatusBar(states);
+
+  // Восстановить фокус
+  if (keepFocus) {
+    const sel = tbody.querySelector(`input[data-ri="${focusedCell.ri}"][data-ci="${focusedCell.ci}"]`);
+    if (sel) { sel.focus(); sel.selectionStart = sel.selectionEnd = sel.value.length; }
+  }
+}
+
+function esc(s) {
+  return (s || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── Статусбар ─────────────────────────────────────────────────────────────────
+function updateStatusBar(states) {
+  const st = states[selectedRow] || {};
+  document.getElementById('sb-row').textContent   = selectedRow + 1;
+  document.getElementById('sb-block').textContent  = st.blockName || '—';
+  document.getElementById('sb-total').textContent  = rows.length;
+  const blockCount = new Set(states.filter(s => s.type === 'start').map(s => s.blockName)).size;
+  document.getElementById('sb-blocks').textContent = blockCount;
+}
+
+// ── Обработчики ───────────────────────────────────────────────────────────────
+function onInput(el) {
+  const ri = +el.dataset.ri;
+  const ci = +el.dataset.ci;
+  if (ci === -1) {
+    rows[ri].marker = el.value;
+    // Перерисовать для обновления подсветки
+    const len = el.value.length;
+    render(false);
+    const restored = document.querySelector(`input[data-ri="${ri}"][data-ci="-1"]`);
+    if (restored) { restored.focus(); restored.selectionStart = restored.selectionEnd = len; }
+  } else {
+    rows[ri].cells[ci] = el.value;
+  }
+}
+
+function onFocus(ri, ci) {
+  selectedRow = ri;
+  focusedCell = { ri, ci };
+  // Обновить подсветку выбранной строки
+  document.querySelectorAll('tr.selected-row').forEach(tr => tr.classList.remove('selected-row'));
+  const tr = document.querySelector(`tr[data-ri="${ri}"]`);
+  if (tr) tr.classList.add('selected-row');
+  updateStatusBar(computeStates());
+}
+
+function clickRow(ri) {
+  selectedRow = ri;
+}
+
+// ── Операции со строками ──────────────────────────────────────────────────────
+function addRowBelow() {
+  const ri = selectedRow + 1;
+  rows.splice(ri, 0, { marker: '', cells: Array(colCount).fill('') });
+  selectedRow = ri;
+  focusedCell = { ri, ci: -1 };
+  render(true);
+}
+
+function deleteSelectedRow() {
+  if (rows.length <= 1) return;
+  rows.splice(selectedRow, 1);
+  if (selectedRow >= rows.length) selectedRow = rows.length - 1;
+  focusedCell = { ri: selectedRow, ci: -1 };
+  render(true);
+}
+
+function moveRowUp() {
+  if (selectedRow <= 0) return;
+  [rows[selectedRow], rows[selectedRow - 1]] = [rows[selectedRow - 1], rows[selectedRow]];
+  selectedRow--;
+  focusedCell.ri = selectedRow;
+  render(true);
+}
+
+function moveRowDown() {
+  if (selectedRow >= rows.length - 1) return;
+  [rows[selectedRow], rows[selectedRow + 1]] = [rows[selectedRow + 1], rows[selectedRow]];
+  selectedRow++;
+  focusedCell.ri = selectedRow;
+  render(true);
+}
+
+// ── Операции с колонками ──────────────────────────────────────────────────────
+function addCol() {
+  colCount++;
+  rows.forEach(r => r.cells.push(''));
+  render(false);
+}
+
+function deleteCol() {
+  if (colCount <= 1) return;
+  colCount--;
+  rows.forEach(r => r.cells.splice(colCount, 1));
+  render(false);
+}
+
+// ── Вставить шаблон блока ─────────────────────────────────────────────────────
+function insertBlockTemplate() {
+  const name = prompt('Имя блока:', 'myblock');
+  if (!name || !/^[a-zA-Z_]\w*$/.test(name)) return;
+  const insert = [
+    { marker: `{${name}}`, cells: Array(colCount).fill('') },
+    { marker: '',          cells: Array(colCount).fill('') },
+    { marker: '{/}',       cells: Array(colCount).fill('') },
+    { marker: '',          cells: Array(colCount).fill('') },
+  ];
+  const ri = selectedRow + 1;
+  rows.splice(ri, 0, ...insert);
+  selectedRow = ri + 1;
+  focusedCell = { ri: ri + 1, ci: 0 };
+  render(true);
+}
+
+// ── Генерация HTML для PForm2 ─────────────────────────────────────────────────
+function generateHtml() {
+  let out = '<table>\n';
+  rows.forEach(row => {
+    out += '  <tr>';
+    out += `<td>${htmlEsc(row.marker)}</td>`;
+    for (let ci = 0; ci < colCount; ci++) {
+      out += `<td>${htmlEsc(row.cells[ci] || '')}</td>`;
+    }
+    out += '</tr>\n';
+  });
+  out += '</table>\n';
+  return out;
+}
+
+function htmlEsc(s) {
+  return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function saveHtml() {
+  const html = '<!-- PForm2 template -->\n' + generateHtml();
+  const blob = new Blob([html], { type: 'text/html; charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'template.html';
+  a.click();
+}
+
+function copyHtml() {
+  navigator.clipboard.writeText(generateHtml()).then(() => {
+    const btn = event.target;
+    const orig = btn.textContent;
+    btn.textContent = '✓ Скопировано';
+    setTimeout(() => btn.textContent = orig, 1500);
+  });
+}
+
+function togglePreview() {
+  const panel = document.getElementById('preview-panel');
+  const code  = document.getElementById('preview-code');
+  if (panel.style.display === 'block') {
+    panel.style.display = 'none';
+  } else {
+    code.textContent = generateHtml();
+    panel.style.display = 'block';
+    panel.scrollIntoView({ behavior: 'smooth' });
+  }
+}
+
+// ── Клавиатура ────────────────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  const tag = e.target.tagName;
+  if (tag !== 'INPUT') return;
+
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    addRowBelow();
+    return;
+  }
+  if (e.key === 'ArrowUp' && e.altKey) {
+    e.preventDefault();
+    moveRowUp();
+    return;
+  }
+  if (e.key === 'ArrowDown' && e.altKey) {
+    e.preventDefault();
+    moveRowDown();
+    return;
+  }
+  if (e.key === 'Delete' && e.altKey) {
+    e.preventDefault();
+    deleteSelectedRow();
+    return;
+  }
+  // Tab — следующая ячейка
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const ci = focusedCell.ci;
+    const ri = focusedCell.ri;
+    let nextCi = ci + 1;
+    let nextRi = ri;
+    if (nextCi >= colCount) { nextCi = -1; nextRi = (ri + 1) % rows.length; }
+    const next = document.querySelector(`input[data-ri="${nextRi}"][data-ci="${nextCi}"]`);
+    if (next) next.focus();
+    return;
+  }
+});
+
+// ── Старт ─────────────────────────────────────────────────────────────────────
+initDefault();
+render(false);
+</script>
+</body>
+</html>
