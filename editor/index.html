@@ -1274,8 +1274,9 @@ function buildOutStyle(c) {
 }
 
 // ── Генерация HTML ────────────────────────────────────────────────────────────
-function buildTdAttr(c) {
+function buildTdAttr(c, width) {
   let s = '';
+  if (width) s += `width:${width}px;`;
   if (c.bold)     s += 'font-weight:bold;';
   if (c.italic)   s += 'font-style:italic;';
   if (c.fontSize) s += `font-size:${c.fontSize}px;`;
@@ -1290,11 +1291,14 @@ function hesc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').rep
 function generateHtml() {
   let out='<table>\n';
   rows.forEach(row=>{
-    out+='  <tr>';
+    let trStyle = '';
+    if (row.height && row.height !== DEF_H) trStyle = ` style="height:${row.height}px"`;
+    out+=`  <tr${trStyle}>`;
     out+=`<td>${hesc(row.marker)}</td>`;
     for(let ci=0;ci<colCount;ci++){
       const c=row.cells[ci]||mkCell();
-      out+=`<td${buildTdAttr(c)}>${hesc(c.v)}</td>`;
+      const w = colWidths[ci] && colWidths[ci] !== DEF_W ? colWidths[ci] : null;
+      out+=`<td${buildTdAttr(c, w)}>${hesc(c.v)}</td>`;
     }
     out+='</tr>\n';
   });
@@ -1329,13 +1333,23 @@ function parseTpl(html) {
   const trs=doc.querySelectorAll('tr');
   if(!trs.length){alert('No rows found');return;}
   rows=[]; let maxC=0;
-  trs.forEach(tr=>{
+  const widths=[]; // capture widths per column
+  trs.forEach((tr,ri)=>{
     const tds=tr.querySelectorAll('td,th');
     if(!tds.length)return;
     const marker=tds[0].textContent.trim();
     const cells=[];
+    // parse row height from tr style
+    const trSt=tr.getAttribute('style')||'';
+    const height=parseFloat((trSt.match(/height\s*:\s*([\d.]+)/i)||[])[1])||DEF_H;
+
     for(let i=1;i<tds.length;i++){
       const td=tds[i], st=td.getAttribute('style')||'';
+      // capture column width (only from first occurrence per column)
+      if(!widths[i-1]) {
+        const w=parseFloat((st.match(/width\s*:\s*([\d.]+)/i)||[])[1]);
+        if(w) widths[i-1]=w;
+      }
       cells.push(mkCell(
         td.textContent,
         /font-weight\s*:\s*bold/i.test(st)||!!td.querySelector('b,strong'),
@@ -1348,11 +1362,11 @@ function parseTpl(html) {
       ));
     }
     maxC=Math.max(maxC,cells.length);
-    rows.push(mkRow(marker,cells));
+    rows.push(mkRow(marker,cells,height));
   });
   if(!rows.length){alert('Template not recognized');return;}
   colCount=maxC||4;
-  colWidths=Array.from({length:colCount},()=>DEF_W);
+  colWidths=Array.from({length:colCount},(_, i)=>widths[i]||DEF_W);
   rows.forEach(r=>{while(r.cells.length<colCount)r.cells.push(mkCell());});
   snapshot(); render(false);
 }
