@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <title>PForm2 — Template Editor</title>
@@ -265,32 +265,32 @@ input.ci-marker {
 <div class="toolbar">
   <span class="toolbar-title">PForm2 Editor</span>
   <div class="tb-sep"></div>
-  <label class="tb-btn" title="Открыть HTML">📂 Открыть<input type="file" accept=".html" style="display:none" onchange="openFile(this)"></label>
-  <button class="tb-btn green" onclick="saveHtml()">💾 Сохранить</button>
-  <button class="tb-btn" onclick="copyHtml()">📋 Копировать</button>
+  <label class="tb-btn" title="Open HTML">📂 Open<input type="file" accept=".html" style="display:none" onchange="openFile(this)"></label>
+  <button class="tb-btn green" onclick="saveHtml()">💾 Save</button>
+  <button class="tb-btn" onclick="copyHtml()">📋 Copy</button>
   <div class="tb-sep"></div>
   <button class="tb-btn" id="btn-undo" onclick="undo()" title="Ctrl+Z" disabled>↩ Undo</button>
   <button class="tb-btn" id="btn-redo" onclick="redo()" title="Ctrl+Y" disabled>↪ Redo</button>
   <div class="tb-sep"></div>
-  <button class="tb-btn" onclick="addRowBelow()">+ Строка</button>
-  <button class="tb-btn red" onclick="deleteSelectedRow()">− Строка</button>
-  <button class="tb-btn" onclick="addCol()">+ Кол.</button>
-  <button class="tb-btn red" onclick="deleteCol()">− Кол.</button>
+  <button class="tb-btn" onclick="addRowBelow()">+ Row</button>
+  <button class="tb-btn red" onclick="deleteSelectedRow()">− Row</button>
+  <button class="tb-btn" onclick="addCol()">+ Col</button>
+  <button class="tb-btn red" onclick="deleteCol()">− Col</button>
   <div class="tb-sep"></div>
-  <button class="tb-btn" onclick="insertBlockTpl()">Вставить блок</button>
+  <button class="tb-btn" onclick="insertBlockTpl()">Insert Block</button>
   <div class="tb-sep"></div>
-  <button class="tb-btn blue" onclick="togglePreview()">▶ Превью</button>
+  <button class="tb-btn blue" onclick="togglePreview()">▶ Preview</button>
   <button class="tb-btn" onclick="toggleHtml()">HTML</button>
   <div class="tb-sep"></div>
-  <button class="tb-btn" onclick="showHelp()" title="Справка по форматам">? Справка</button>
+  <button class="tb-btn" onclick="showHelp()" title="Format reference">? Help</button>
 </div>
 
 <!-- ── Format bar ─────────────────────────────────────────────────────────── -->
 <div class="format-bar">
   <!-- Шрифт -->
-  <button class="fmt-btn fmt-b" id="btn-b" onclick="fmtBold()"   title="Жирный (Ctrl+B)">B</button>
-  <button class="fmt-btn fmt-i" id="btn-i" onclick="fmtItalic()" title="Курсив (Ctrl+I)">I</button>
-  <select class="fmt-sel" id="sel-sz" onchange="fmtSize(this.value)" title="Размер шрифта">
+  <button class="fmt-btn fmt-b" id="btn-b" onclick="fmtBold()"   title="Bold (Ctrl+B)">B</button>
+  <button class="fmt-btn fmt-i" id="btn-i" onclick="fmtItalic()" title="Italic (Ctrl+I)">I</button>
+  <select class="fmt-sel" id="sel-sz" onchange="fmtSize(this.value)" title="Font size">
     <option value="">px</option>
     <option value="9">9</option><option value="10">10</option>
     <option value="11">11</option><option value="12">12</option>
@@ -302,21 +302,21 @@ input.ci-marker {
   <div class="tb-sep"></div>
 
   <!-- Выравнивание — разные SVG-иконки -->
-  <button class="fmt-btn fmt-al" id="al-l" onclick="fmtAlign('left')"   title="По левому краю">
+  <button class="fmt-btn fmt-al" id="al-l" onclick="fmtAlign('left')"   title="Align left">
     <svg viewBox="0 0 15 13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
       <line x1="1" y1="2"  x2="14" y2="2"/>
       <line x1="1" y1="6"  x2="9"  y2="6"/>
       <line x1="1" y1="10" x2="11" y2="10"/>
     </svg>
   </button>
-  <button class="fmt-btn fmt-al" id="al-c" onclick="fmtAlign('center')" title="По центру">
+  <button class="fmt-btn fmt-al" id="al-c" onclick="fmtAlign('center')" title="Align center">
     <svg viewBox="0 0 15 13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
       <line x1="1"   y1="2"  x2="14"  y2="2"/>
       <line x1="3.5" y1="6"  x2="11.5" y2="6"/>
       <line x1="2"   y1="10" x2="13"  y2="10"/>
     </svg>
   </button>
-  <button class="fmt-btn fmt-al" id="al-r" onclick="fmtAlign('right')"  title="По правому краю">
+  <button class="fmt-btn fmt-al" id="al-r" onclick="fmtAlign('right')"  title="Align right">
     <svg viewBox="0 0 15 13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
       <line x1="1"  y1="2"  x2="14" y2="2"/>
       <line x1="6"  y1="6"  x2="14" y2="6"/>
@@ -328,30 +328,30 @@ input.ci-marker {
 
   <!-- Цвет фона — dropdown -->
   <div class="clr-wrap" id="bg-wrap">
-    <button class="fmt-btn clr-btn" id="bg-btn" onclick="toggleClr('bg')" title="Цвет фона ячейки">
-      <span class="clr-preview" id="bg-prev"></span> Фон ▾
+    <button class="fmt-btn clr-btn" id="bg-btn" onclick="toggleClr('bg')" title="Cell background color">
+      <span class="clr-preview" id="bg-prev"></span> BG ▾
     </button>
     <div class="clr-panel" id="bg-panel">
       <div class="clr-grid" id="bg-grid"></div>
       <div class="clr-row">
-        <input type="color" class="clr-native" id="bg-native" oninput="applyClr('bg',this.value)" title="Выбрать цвет">
+        <input type="color" class="clr-native" id="bg-native" oninput="applyClr('bg',this.value)" title="Pick color">
         <input type="text"  class="clr-hex"    id="bg-hex"    placeholder="#rrggbb" maxlength="7" onchange="applyClrHex('bg',this.value)" spellcheck="false">
-        <button class="clr-clear" onclick="applyClr('bg','')" title="Убрать цвет">✕</button>
+        <button class="clr-clear" onclick="applyClr('bg','')" title="Remove color">✕</button>
       </div>
     </div>
   </div>
 
   <!-- Цвет текста — dropdown -->
   <div class="clr-wrap" id="fc-wrap">
-    <button class="fmt-btn clr-btn" id="fc-btn" onclick="toggleClr('fc')" title="Цвет текста">
-      <span class="clr-preview" id="fc-prev"></span> Текст ▾
+    <button class="fmt-btn clr-btn" id="fc-btn" onclick="toggleClr('fc')" title="Text color">
+      <span class="clr-preview" id="fc-prev"></span> Text ▾
     </button>
     <div class="clr-panel" id="fc-panel">
       <div class="clr-grid" id="fc-grid"></div>
       <div class="clr-row">
-        <input type="color" class="clr-native" id="fc-native" oninput="applyClr('fc',this.value)" title="Выбрать цвет">
+        <input type="color" class="clr-native" id="fc-native" oninput="applyClr('fc',this.value)" title="Pick color">
         <input type="text"  class="clr-hex"    id="fc-hex"    placeholder="#rrggbb" maxlength="7" onchange="applyClrHex('fc',this.value)" spellcheck="false">
-        <button class="clr-clear" onclick="applyClr('fc','')" title="Убрать цвет">✕</button>
+        <button class="clr-clear" onclick="applyClr('fc','')" title="Remove color">✕</button>
       </div>
     </div>
   </div>
@@ -359,22 +359,22 @@ input.ci-marker {
   <div class="tb-sep"></div>
 
   <!-- Рамки -->
-  <span class="fl">Рамка:</span>
+  <span class="fl">Border:</span>
   <div class="brd-row">
-    <div class="brd-btn active" id="brd-none"  title="Без рамки"    onclick="fmtBrd(this,'')">
+    <div class="brd-btn active" id="brd-none"  title="No border"    onclick="fmtBrd(this,'')">
       <svg viewBox="0 0 14 14" fill="none" stroke="#666" stroke-width="1" stroke-dasharray="2,2"><rect x="1" y="1" width="12" height="12"/></svg></div>
-    <div class="brd-btn" id="brd-all"   title="Все рамки"     onclick="fmtBrd(this,'all')">
+    <div class="brd-btn" id="brd-all"   title="All borders"     onclick="fmtBrd(this,'all')">
       <svg viewBox="0 0 14 14" fill="none" stroke="#ccc" stroke-width="1.3"><rect x="1" y="1" width="12" height="12"/><line x1="7" y1="1" x2="7" y2="13"/><line x1="1" y1="7" x2="13" y2="7"/></svg></div>
-    <div class="brd-btn" id="brd-outer" title="Внешняя рамка"  onclick="fmtBrd(this,'outer')">
+    <div class="brd-btn" id="brd-outer" title="Outer border"  onclick="fmtBrd(this,'outer')">
       <svg viewBox="0 0 14 14" fill="none" stroke="#ccc" stroke-width="1.8"><rect x="1" y="1" width="12" height="12"/></svg></div>
-    <div class="brd-btn" id="brd-bot"   title="Только снизу"   onclick="fmtBrd(this,'bottom')">
+    <div class="brd-btn" id="brd-bot"   title="Bottom only"   onclick="fmtBrd(this,'bottom')">
       <svg viewBox="0 0 14 14" fill="none" stroke="#ccc" stroke-width="1.8"><line x1="1" y1="13" x2="13" y2="13"/></svg></div>
-    <div class="brd-btn" id="brd-tb"    title="Сверху и снизу" onclick="fmtBrd(this,'topbottom')">
+    <div class="brd-btn" id="brd-tb"    title="Top & bottom" onclick="fmtBrd(this,'topbottom')">
       <svg viewBox="0 0 14 14" fill="none" stroke="#ccc" stroke-width="1.8"><line x1="1" y1="1" x2="13" y2="1"/><line x1="1" y1="13" x2="13" y2="13"/></svg></div>
   </div>
 
   <div class="tb-sep"></div>
-  <button class="fmt-btn" onclick="applyRowFmt()" title="Применить формат текущей ячейки ко всей строке">→ Строка</button>
+  <button class="fmt-btn" onclick="applyRowFmt()" title="Apply current cell format to entire row">→ Row</button>
 </div>
 
 <!-- ── Редактор ───────────────────────────────────────────────────────────── -->
@@ -389,7 +389,7 @@ input.ci-marker {
 <div id="pvpanel">
   <div class="pv-top">
     <div style="display:flex;flex-direction:column;gap:4px;flex:1">
-      <label>Тестовые данные (JSON):</label>
+      <label>Test data (JSON):</label>
       <textarea id="pv-json" spellcheck="false">{
   "title":    { "period": "01.01.2026 — 31.12.2026" },
   "colhdr":   {},
@@ -403,93 +403,93 @@ input.ci-marker {
 }</textarea>
     </div>
     <div style="display:flex;flex-direction:column;gap:6px;padding-top:18px">
-      <button class="tb-btn blue" onclick="runPreview()">▶ Рендер</button>
-      <button class="tb-btn" onclick="document.getElementById('pvpanel').style.display='none'">✕ Закрыть</button>
+      <button class="tb-btn blue" onclick="runPreview()">▶ Render</button>
+      <button class="tb-btn" onclick="document.getElementById('pvpanel').style.display='none'">✕ Close</button>
     </div>
   </div>
-  <div id="pv-out"><em style="color:#999">Нажмите ▶ Рендер</em></div>
+  <div id="pv-out"><em style="color:#999">Click ▶ Render</em></div>
 </div>
 
 <!-- ── HTML-превью ────────────────────────────────────────────────────────── -->
 <div id="html-panel" style="display:none;margin:0 20px 80px;background:#1e1e1e;border:1px solid #444;border-radius:4px;padding:14px">
-  <h3 style="color:#7eb3f7;margin-bottom:8px;font-size:13px">Сгенерированный HTML</h3>
+  <h3 style="color:#7eb3f7;margin-bottom:8px;font-size:13px">Generated HTML</h3>
   <pre id="html-code" style="white-space:pre;font-size:11px;color:#a6e3a1;font-family:Consolas,monospace;overflow:auto;max-height:280px"></pre>
 </div>
 
 <!-- ── Контекстное меню ───────────────────────────────────────────────────── -->
 <div id="ctx">
-  <div class="ctx-item" onclick="ctxAct('row-above')">Вставить строку выше</div>
-  <div class="ctx-item" onclick="ctxAct('row-below')">Вставить строку ниже</div>
-  <div class="ctx-item danger" onclick="ctxAct('row-del')">Удалить строку</div>
+  <div class="ctx-item" onclick="ctxAct('row-above')">Insert row above</div>
+  <div class="ctx-item" onclick="ctxAct('row-below')">Insert row below</div>
+  <div class="ctx-item danger" onclick="ctxAct('row-del')">Delete row</div>
   <div class="ctx-sep"></div>
-  <div class="ctx-item" onclick="ctxAct('col-left')">Вставить колонку слева</div>
-  <div class="ctx-item" onclick="ctxAct('col-right')">Вставить колонку справа</div>
-  <div class="ctx-item danger" onclick="ctxAct('col-del')">Удалить колонку</div>
+  <div class="ctx-item" onclick="ctxAct('col-left')">Insert column left</div>
+  <div class="ctx-item" onclick="ctxAct('col-right')">Insert column right</div>
+  <div class="ctx-item danger" onclick="ctxAct('col-del')">Delete column</div>
   <div class="ctx-sep"></div>
-  <div class="ctx-item" onclick="ctxAct('row-fmt')">Применить формат к строке</div>
-  <div class="ctx-item" onclick="ctxAct('row-clear')">Очистить строку</div>
+  <div class="ctx-item" onclick="ctxAct('row-fmt')">Apply format to row</div>
+  <div class="ctx-item" onclick="ctxAct('row-clear')">Clear row</div>
   <div class="ctx-sep"></div>
-  <div class="ctx-item" onclick="ctxAct('insert-block')">Вставить блок...</div>
+  <div class="ctx-item" onclick="ctxAct('insert-block')">Insert block...</div>
 </div>
 
 <!-- ── Help modal ─────────────────────────────────────────────────────────── -->
 <div id="help-overlay" onclick="if(event.target===this)hideHelp()">
   <div id="help-box">
     <div class="help-head">
-      <h2>Справка по форматам PForm2</h2>
+      <h2>PForm2 Format Reference</h2>
       <button class="help-close" onclick="hideHelp()">✕</button>
     </div>
     <div class="help-body">
 
-      <h3>Маркеры строк (колонка «Маркер блока»)</h3>
+      <h3>Row Markers (Block Marker column)</h3>
       <table>
-        <tr><td><code>{blockname}</code></td><td>Начало блока. Строка маркера в вывод не попадает.</td></tr>
-        <tr><td><code>{/}</code></td><td>Конец блока. Строки вне блоков движком игнорируются.</td></tr>
-        <tr><td><em>(пусто)</em></td><td>Строка-разделитель между блоками — в шаблон не включается.</td></tr>
+        <tr><td><code>{blockname}</code></td><td>Block start. The marker row is not included in output.</td></tr>
+        <tr><td><code>{/}</code></td><td>Block end. Rows outside blocks are ignored by the engine.</td></tr>
+        <tr><td><em>(empty)</em></td><td>Separator row between blocks — not included in the template.</td></tr>
       </table>
 
-      <h3>Поля данных</h3>
+      <h3>Data Fields</h3>
       <table>
-        <tr><td><code>{$field}</code></td><td>Вывести значение поля <em>field</em> как строку.</td></tr>
-        <tr><td><code>{$field:flags}</code></td><td>Вывести с форматированием — см. флаги ниже.</td></tr>
-        <tr><td><code>{$field:SUM(N),f2}</code></td><td>Вывести и <strong>накапливать</strong> в N уровней аккумулятора. Уровни 1..N независимы.</td></tr>
+        <tr><td><code>{$field}</code></td><td>Output the value of <em>field</em> as a string.</td></tr>
+        <tr><td><code>{$field:flags}</code></td><td>Output with formatting — see flags below.</td></tr>
+        <tr><td><code>{$field:SUM(N),f2}</code></td><td>Output and <strong>accumulate</strong> into N accumulator levels. Levels 1..N are independent.</td></tr>
       </table>
 
-      <h3>Флаги форматирования</h3>
+      <h3>Format Flags</h3>
       <table>
-        <tr><td><code>f0</code></td><td>Целое число &nbsp;<span class="ex">→ 1 234</span></td></tr>
-        <tr><td><code>f2</code></td><td>2 знака после запятой &nbsp;<span class="ex">→ 1 234,56</span></td></tr>
-        <tr><td><code>f4</code></td><td>4 знака после запятой &nbsp;<span class="ex">→ 1 234,5600</span></td></tr>
-        <tr><td><code>z</code></td><td>Подавить нули — если значение = 0, вывести пусто.</td></tr>
-        <tr><td><code>s</code></td><td>Подавить повтор — если значение то же, что в предыдущей строке, вывести пусто.</td></tr>
-        <tr><td><code>mNN</code></td><td>Максимум NN символов, остаток обрезается. Пример: <code>m40</code></td></tr>
+        <tr><td><code>f0</code></td><td>Integer &nbsp;<span class="ex">→ 1 234</span></td></tr>
+        <tr><td><code>f2</code></td><td>2 decimal places &nbsp;<span class="ex">→ 1 234.56</span></td></tr>
+        <tr><td><code>f4</code></td><td>4 decimal places &nbsp;<span class="ex">→ 1 234.5600</span></td></tr>
+        <tr><td><code>z</code></td><td>Suppress zeros — if value = 0, output empty.</td></tr>
+        <tr><td><code>s</code></td><td>Suppress repeat — if value matches previous row, output empty.</td></tr>
+        <tr><td><code>mNN</code></td><td>Maximum NN characters, rest is truncated. Example: <code>m40</code></td></tr>
       </table>
 
-      <h3>Аккумуляторы (суммы)</h3>
+      <h3>Accumulators (Sums)</h3>
       <table>
-        <tr><td><code>{$qty:SUM(2),f2}</code></td><td>В блоке <em>item</em> — накапливать <em>qty</em> в уровни 1 и 2 одновременно.</td></tr>
-        <tr><td><code>{$SUM($qty,1):f2}</code></td><td>В блоке <em>footer</em> — вывести аккумулятор уровня 1 поля <em>qty</em> и обнулить его.</td></tr>
-        <tr><td><code>{$SUM($qty,2):f2}</code></td><td>В блоке <em>total</em> — вывести аккумулятор уровня 2 поля <em>qty</em> и обнулить его.</td></tr>
+        <tr><td><code>{$qty:SUM(2),f2}</code></td><td>In <em>item</em> block — accumulate <em>qty</em> into levels 1 and 2 simultaneously.</td></tr>
+        <tr><td><code>{$SUM($qty,1):f2}</code></td><td>In <em>footer</em> block — output level 1 accumulator of field <em>qty</em> and reset it.</td></tr>
+        <tr><td><code>{$SUM($qty,2):f2}</code></td><td>In <em>total</em> block — output level 2 accumulator of field <em>qty</em> and reset it.</td></tr>
       </table>
-      <p class="note">Разные поля полностью независимы: <code>qty[1]</code> и <code>amount[1]</code> — разные ячейки памяти.</p>
+      <p class="note">Different fields are completely independent: <code>qty[1]</code> and <code>amount[1]</code> are separate memory cells.</p>
 
-      <h3>Системные поля</h3>
+      <h3>System Fields</h3>
       <table>
-        <tr><td><code>{$__rownum__}</code></td><td>Номер строки внутри текущего блока (1, 2, 3…).</td></tr>
-        <tr><td><code>{$__pagenum__}</code></td><td>Номер текущей страницы.</td></tr>
-        <tr><td><code>{$__linesLeft__}</code></td><td>Строк до конца страницы (для разрывов страниц).</td></tr>
+        <tr><td><code>{$__rownum__}</code></td><td>Row number within current block (1, 2, 3…).</td></tr>
+        <tr><td><code>{$__pagenum__}</code></td><td>Current page number.</td></tr>
+        <tr><td><code>{$__linesLeft__}</code></td><td>Rows until end of page (for page breaks).</td></tr>
       </table>
 
-      <h3>Клавиши редактора</h3>
+      <h3>Editor Keyboard Shortcuts</h3>
       <table>
-        <tr><td><code>Enter</code></td><td>Добавить строку ниже текущей.</td></tr>
-        <tr><td><code>Tab / Shift+Tab</code></td><td>Переход вперёд / назад между ячейками.</td></tr>
-        <tr><td><code>Ctrl+B / Ctrl+I</code></td><td>Жирный / Курсив для текущей ячейки.</td></tr>
-        <tr><td><code>Ctrl+Z / Ctrl+Y</code></td><td>Отменить / Повторить действие.</td></tr>
-        <tr><td><code>Alt+↑ / Alt+↓</code></td><td>Переместить строку вверх / вниз.</td></tr>
-        <tr><td><code>Alt+Delete</code></td><td>Удалить текущую строку.</td></tr>
-        <tr><td>ПКМ (правая кнопка)</td><td>Контекстное меню: строки, колонки, блоки.</td></tr>
-        <tr><td>Drag по границе столбца / строки</td><td>Изменить ширину / высоту.</td></tr>
+        <tr><td><code>Enter</code></td><td>Add row below current.</td></tr>
+        <tr><td><code>Tab / Shift+Tab</code></td><td>Move forward / backward between cells.</td></tr>
+        <tr><td><code>Ctrl+B / Ctrl+I</code></td><td>Bold / Italic for current cell.</td></tr>
+        <tr><td><code>Ctrl+Z / Ctrl+Y</code></td><td>Undo / Redo.</td></tr>
+        <tr><td><code>Alt+↑ / Alt+↓</code></td><td>Move row up / down.</td></tr>
+        <tr><td><code>Alt+Delete</code></td><td>Delete current row.</td></tr>
+        <tr><td>Right-click</td><td>Context menu: rows, columns, blocks.</td></tr>
+        <tr><td>Drag on column / row border</td><td>Resize width / height.</td></tr>
       </table>
 
     </div>
@@ -501,11 +501,11 @@ input.ci-marker {
 
 <!-- Statusbar -->
 <div class="sb">
-  <span>Строка: <b id="sb-r">1</b></span>
-  <span>Блок: <b id="sb-b">—</b></span>
-  <span>Тип: <b id="sb-t">—</b></span>
-  <span>История: <b id="sb-h">0</b></span>
-  <span style="margin-left:auto;color:#555">Ctrl+Z/Y — undo/redo &nbsp; Ctrl+B/I — форм. &nbsp; ПКМ — меню &nbsp; Drag — ресайз</span>
+  <span>Row: <b id="sb-r">1</b></span>
+  <span>Block: <b id="sb-b">—</b></span>
+  <span>Type: <b id="sb-t">—</b></span>
+  <span>History: <b id="sb-h">0</b></span>
+  <span style="margin-left:auto;color:#555">Ctrl+Z/Y — undo/redo &nbsp; Ctrl+B/I — format &nbsp; RClick — menu &nbsp; Drag — resize</span>
 </div>
 
 <script>
@@ -569,7 +569,7 @@ function initDefault() {
   colWidths = [DEF_W, DEF_W, 90, 110];
   rows = [
     mkRow('{title}', [
-      mkCell('Отчёт за период: {$period}', true,false,0,'','#dce6f1','','outer'),
+      mkCell('Report for period: {$period}', true,false,0,'','#dce6f1','','outer'),
       mkCell('',false,false,0,'','#dce6f1','','outer'),
       mkCell('',false,false,0,'','#dce6f1','','outer'),
       mkCell('',false,false,0,'','#dce6f1','','outer'),
@@ -577,10 +577,10 @@ function initDefault() {
     mkRow('{/}', emptyRow()),
     mkRow('',    emptyRow()),
     mkRow('{colhdr}', [
-      mkCell('№',            true,false,0,'center','#ededed','','all'),
-      mkCell('Наименование', true,false,0,'','#ededed','','all'),
-      mkCell('Кол-во',       true,false,0,'center','#ededed','','all'),
-      mkCell('Сумма',        true,false,0,'right','#ededed','','all'),
+      mkCell('#',            true,false,0,'center','#ededed','','all'),
+      mkCell('Description',  true,false,0,'','#ededed','','all'),
+      mkCell('Qty',          true,false,0,'center','#ededed','','all'),
+      mkCell('Amount',       true,false,0,'right','#ededed','','all'),
     ]),
     mkRow('{/}', emptyRow()),
     mkRow('{item}', [
@@ -592,7 +592,7 @@ function initDefault() {
     mkRow('{/}', emptyRow()),
     mkRow('', emptyRow()),
     mkRow('{footer}', [
-      mkCell('Итого:',               true,false,0,'','#e2efda','','outer'),
+      mkCell('Total:',               true,false,0,'','#e2efda','','outer'),
       mkCell('',                     false,false,0,'','#e2efda','','outer'),
       mkCell('{$SUM($qty,1):f2}',    true,false,0,'right','#e2efda','','outer'),
       mkCell('{$SUM($amount,1):f2}', true,false,0,'right','#e2efda','','outer'),
@@ -600,7 +600,7 @@ function initDefault() {
     mkRow('{/}', emptyRow()),
     mkRow('', emptyRow()),
     mkRow('{total}', [
-      mkCell('ВСЕГО:',               true,false,0,'','#fff2cc','','outer'),
+      mkCell('GRAND TOTAL:',          true,false,0,'','#fff2cc','','outer'),
       mkCell('',                     false,false,0,'','#fff2cc','','outer'),
       mkCell('{$SUM($qty,2):f2}',    true,false,0,'right','#fff2cc','','outer'),
       mkCell('{$SUM($amount,2):f2}', true,false,0,'right','#fff2cc','','outer'),
@@ -635,7 +635,7 @@ function render(restoreFocus) {
 function renderHeaders() {
   const tr = document.getElementById('th-row');
   let h = '<th class="th-n"></th>';
-  h += '<th class="th-a">Маркер блока<div class="col-rh" onmousedown="startColR(event,-1)"></div></th>';
+  h += '<th class="th-a">Block Marker<div class="col-rh" onmousedown="startColR(event,-1)"></div></th>';
   for (let ci=0; ci<colCount; ci++) {
     h += `<th style="width:${colWidths[ci]}px">${String.fromCharCode(66+ci)
       }<div class="col-rh" onmousedown="startColR(event,${ci})"></div></th>`;
@@ -736,7 +736,7 @@ function updateSB(states) {
   const st = states[selRow]||{};
   document.getElementById('sb-r').textContent = selRow+1;
   document.getElementById('sb-b').textContent = st.blockName||'—';
-  const tn = {start:'начало',end:'конец',content:'данные',outside:'вне блока'};
+  const tn = {start:'start',end:'end',content:'data',outside:'outside'};
   document.getElementById('sb-t').textContent = tn[st.type]||'—';
 }
 
@@ -768,32 +768,32 @@ function applyRowFmt() {
 
 // ── Color picker dropdowns ────────────────────────────────────────────────────
 const BG_COLORS = [
-  {c:'',        label:'Нет'},
-  {c:'#ffffff', label:'Белый'},
-  {c:'#f5f5f5', label:'Светло-серый'},
-  {c:'#ededed', label:'Серый'},
-  {c:'#dce6f1', label:'Голубой'},
-  {c:'#e2efda', label:'Зелёный'},
-  {c:'#fff2cc', label:'Жёлтый'},
-  {c:'#fce4d6', label:'Персиковый'},
-  {c:'#ffd7d7', label:'Розовый'},
-  {c:'#f4ccff', label:'Сиреневый'},
-  {c:'#d0e0ff', label:'Синий'},
-  {c:'#1a3a5c', label:'Тёмно-синий'},
+  {c:'',        label:'None'},
+  {c:'#ffffff', label:'White'},
+  {c:'#f5f5f5', label:'Light gray'},
+  {c:'#ededed', label:'Gray'},
+  {c:'#dce6f1', label:'Light blue'},
+  {c:'#e2efda', label:'Green'},
+  {c:'#fff2cc', label:'Yellow'},
+  {c:'#fce4d6', label:'Peach'},
+  {c:'#ffd7d7', label:'Pink'},
+  {c:'#f4ccff', label:'Lavender'},
+  {c:'#d0e0ff', label:'Blue'},
+  {c:'#1a3a5c', label:'Dark blue'},
 ];
 const FC_COLORS = [
-  {c:'',        label:'Авто'},
-  {c:'#000000', label:'Чёрный'},
-  {c:'#333333', label:'Тёмно-серый'},
-  {c:'#777777', label:'Серый'},
-  {c:'#ffffff', label:'Белый'},
-  {c:'#1a3a8a', label:'Тёмно-синий'},
-  {c:'#155a15', label:'Тёмно-зелёный'},
-  {c:'#8a1515', label:'Тёмно-красный'},
-  {c:'#c66000', label:'Оранжевый'},
-  {c:'#5c007a', label:'Фиолетовый'},
-  {c:'#005c5c', label:'Бирюзовый'},
-  {c:'#4a3000', label:'Коричневый'},
+  {c:'',        label:'Auto'},
+  {c:'#000000', label:'Black'},
+  {c:'#333333', label:'Dark gray'},
+  {c:'#777777', label:'Gray'},
+  {c:'#ffffff', label:'White'},
+  {c:'#1a3a8a', label:'Dark blue'},
+  {c:'#155a15', label:'Dark green'},
+  {c:'#8a1515', label:'Dark red'},
+  {c:'#c66000', label:'Orange'},
+  {c:'#5c007a', label:'Purple'},
+  {c:'#005c5c', label:'Teal'},
+  {c:'#4a3000', label:'Brown'},
 ];
 
 function buildClrGrid(type, palette) {
@@ -932,7 +932,7 @@ function clearRow(ri) {
 
 function insertBlockTpl(ri) {
   ri = ri ?? selRow;
-  const name=prompt('Имя блока (латиница):','myblock');
+  const name=prompt('Block name (latin):','myblock');
   if(!name||!/^[a-zA-Z_]\w*$/.test(name)) return;
   rows.splice(ri+1,0,
     mkRow(`{${name}}`,emptyRow()),
@@ -991,7 +991,7 @@ function toggleHtml() {
 function runPreview() {
   let data;
   try { data = JSON.parse(document.getElementById('pv-json').value); }
-  catch(e) { alert('Ошибка JSON: '+e.message); return; }
+  catch(e) { alert('JSON error: '+e.message); return; }
 
   const states = computeStates();
   let out = '<table style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:12px">';
@@ -1093,7 +1093,7 @@ function openFile(input) {
 function parseTpl(html) {
   const doc=new DOMParser().parseFromString(html,'text/html');
   const trs=doc.querySelectorAll('tr');
-  if(!trs.length){alert('Строки не найдены');return;}
+  if(!trs.length){alert('No rows found');return;}
   rows=[]; let maxC=0;
   trs.forEach(tr=>{
     const tds=tr.querySelectorAll('td,th');
@@ -1116,7 +1116,7 @@ function parseTpl(html) {
     maxC=Math.max(maxC,cells.length);
     rows.push(mkRow(marker,cells));
   });
-  if(!rows.length){alert('Шаблон не распознан');return;}
+  if(!rows.length){alert('Template not recognized');return;}
   colCount=maxC||4;
   colWidths=Array.from({length:colCount},()=>DEF_W);
   rows.forEach(r=>{while(r.cells.length<colCount)r.cells.push(mkCell());});
