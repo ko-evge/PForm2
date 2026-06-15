@@ -786,7 +786,7 @@ function renderBody(states) {
     // Маркер
     const mfoc = focCell.ri===ri && focCell.ci===-1;
     h += `<td class="col-a${mfoc?' cfocus':''}">
-      <input class="ci ci-marker" value="${esc(row.marker)}" placeholder="{name}/{/}"
+      <input class="ci ci-marker" value="${esc(row.marker)}"
         data-ri="${ri}" data-ci="-1" oninput="onInput(this)" onfocus="onFocus(${ri},-1)">
     </td>`;
     // Ячейки
