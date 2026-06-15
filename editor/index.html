@@ -200,11 +200,14 @@ input[type=color].clr-native {
 .bc-6 td.col-a { border-left: 3px solid #e67e22; }
 
 input.ci {
-  width: 100%; height: 100%; padding: 2px 5px;
+  width: 100%; height: 100%; padding: 4px 6px;
   border: none; background: transparent; outline: none;
   font-family: inherit; font-size: inherit; color: inherit;
   font-weight: inherit; font-style: inherit;
-  user-select: text;
+  user-select: text; box-sizing: border-box;
+}
+input.ci:focus {
+  background: #fffacd; outline: 1px solid #5090df;
 }
 input.ci-marker {
   font-family: Consolas, monospace; font-size: 11px; color: #1a5a9a; font-weight: bold;
