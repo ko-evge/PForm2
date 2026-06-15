@@ -840,10 +840,6 @@ function onInput(el) {
   const ri=+el.dataset.ri, ci=+el.dataset.ci;
   if (ci===-1) {
     rows[ri].marker = el.value;
-    const pos = el.selectionStart;
-    render(false);
-    const r = document.querySelector(`input[data-ri="${ri}"][data-ci="-1"]`);
-    if (r) { r.focus(); r.selectionStart = r.selectionEnd = pos; }
   } else {
     (rows[ri].cells[ci] = rows[ri].cells[ci]||mkCell()).v = el.value;
   }
