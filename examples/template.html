@@ -1,0 +1,15 @@
+<!-- PForm2 template -->
+<table>
+  <tr><td>{title}</td><td style="font-weight:bold;background-color:#dce6f1;border:1px solid #555;" width="340">Отчёт по документам за период: {$period}</td><td style="background-color:#dce6f1;" width="60"></td><td style="background-color:#dce6f1;" width="80"></td><td style="background-color:#dce6f1;" width="100"></td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td>{dochdr}</td><td style="font-weight:bold;border-top:1px solid #555;border-left:1px solid #555;border-bottom:1px solid #555;">Документ № {$kd_dk}  от {$dt_dk}  |  {$op_name}  |  {$supplier}</td><td style="border-top:1px solid #555;border-bottom:1px solid #555;"></td><td style="border-top:1px solid #555;border-bottom:1px solid #555;"></td><td style="border-top:1px solid #555;border-right:1px solid #555;border-bottom:1px solid #555;"></td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td>{colhdr}</td><td style="font-weight:bold;background-color:#e0e0e0;border:1px solid #555;">Наименование</td><td style="font-weight:bold;background-color:#e0e0e0;border:1px solid #555;text-align:center;">Ед.</td><td style="font-weight:bold;background-color:#e0e0e0;border:1px solid #555;text-align:right;">Кол-во</td><td style="font-weight:bold;background-color:#e0e0e0;border:1px solid #555;text-align:right;">Сумма</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td>{item}</td><td style="border:1px solid #d0d0d0;">{$__rownum__}. {$im_tb}</td><td style="border:1px solid #d0d0d0;text-align:center;">{$ed_iz}</td><td style="border:1px solid #d0d0d0;text-align:right;">{$kol_op:SUM(2),f4,z}</td><td style="border:1px solid #d0d0d0;text-align:right;">{$sm_op:SUM(2),f2,z}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td>{docfooter}</td><td style="font-weight:bold;background-color:#e2efda;border:1px solid #555;">Итого по документу № {$kd_dk} ({$doc_cnt} строк):</td><td style="background-color:#e2efda;border:1px solid #555;"></td><td style="font-weight:bold;background-color:#e2efda;border:1px solid #555;text-align:right;">{$SUM($kol_op,1):f4,z}</td><td style="font-weight:bold;background-color:#e2efda;border:1px solid #555;text-align:right;">{$SUM($sm_op,1):f2,z}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td>{total}</td><td style="font-weight:bold;background-color:#fff2cc;border:1px solid #555;">ИТОГО ПО ОТЧЁТУ: {$doc_count} документов</td><td style="background-color:#fff2cc;border:1px solid #555;"></td><td style="font-weight:bold;background-color:#fff2cc;border:1px solid #555;text-align:right;">{$SUM($kol_op,2):f4,z}</td><td style="font-weight:bold;background-color:#fff2cc;border:1px solid #555;text-align:right;">{$SUM($sm_op,2):f2,z}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td></tr>
+</table>
