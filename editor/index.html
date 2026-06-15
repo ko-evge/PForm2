@@ -1020,7 +1020,11 @@ function toggleHtml() {
   p.style.display='block'; p.scrollIntoView({behavior:'smooth'});
 }
 
+// Accumulators: { fieldName: { level: number } }
+let accs = {};
+
 function renderRows(data) {
+  accs = {};
   const states = computeStates();
   let out = '';
   let curBlock = null;
@@ -1032,7 +1036,6 @@ function renderRows(data) {
 
     if (st.type === 'start') {
       curBlock = st.blockName;
-      // marker row itself contains content — render it once with first data item
       const bd = data[curBlock];
       if (bd === undefined) return;
       const rowData = Array.isArray(bd) ? (bd[0] || {}) : bd;
@@ -1040,7 +1043,6 @@ function renderRows(data) {
       return;
     }
 
-    // type === 'content'
     const bd = data[curBlock];
     if (bd === undefined) return;
     const dataArr = Array.isArray(bd) ? bd : [bd];
@@ -1053,11 +1055,51 @@ function renderRows(data) {
 function renderOneRow(row, rowData) {
   let s = `<tr style="height:${row.height}px">`;
   row.cells.forEach((c, ci) => {
-    const val = substitute(c.v, rowData);
+    const val = evalCell(c.v, rowData);
     const style = buildOutStyle(c) + `width:${colWidths[ci]}px;`;
     s += `<td style="${style}">${val}</td>`;
   });
   return s + '</tr>';
+}
+
+function evalCell(tpl, rowData) {
+  return (tpl||'').replace(/\{([^}]+)\}/g, (match, expr) => {
+    // {$SUM($field,N):flags} — output accumulator and reset that level
+    let m = expr.match(/^\$SUM\(\$(\w+),(\d+)\)(?::([\w,()]+))?$/i);
+    if (m) {
+      const field = m[1], level = +m[2], flags = m[3]||'';
+      const val = (accs[field] && accs[field][level]) || 0;
+      if (accs[field]) delete accs[field][level];
+      return fmtNum(val, flags);
+    }
+    // {$field:flags} or {$field}
+    m = expr.match(/^\$(\w+)(?::([\w,()]+))?$/i);
+    if (!m) return match;
+    const field = m[1].replace(/^__(.+)__$/, '$1');
+    const flags = m[2]||'';
+    const raw = rowData[field];
+    if (raw === undefined) return match;
+    // accumulate SUM(N) into N levels
+    const sumM = flags.match(/SUM\((\d+)\)/i);
+    if (sumM) {
+      const n = +sumM[1];
+      const num = parseFloat(String(raw).replace(/[\s ]/g,'').replace(',','.')) || 0;
+      if (!accs[field]) accs[field] = {};
+      for (let i = 1; i <= n; i++) accs[field][i] = (accs[field][i]||0) + num;
+    }
+    return fmtNum(raw, flags);
+  });
+}
+
+function fmtNum(val, flags) {
+  const fm = flags.match(/f(\d)/i);
+  if (!fm) return String(val === undefined || val === null ? '' : val);
+  const prec = +fm[1];
+  const num  = parseFloat(String(val).replace(/[\s ]/g,'').replace(',','.')) || 0;
+  if (/\bz\b/.test(flags) && num === 0) return '';
+  const parts = num.toFixed(prec).split('.');
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  return prec > 0 ? parts.join('.') : parts[0];
 }
 
 function showView() {
