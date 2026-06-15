@@ -95,8 +95,11 @@ foreach ($items as $item) {
     $gen->rowNumber++;
     echo $gen->renderBlock('data', $item);
 
-    foreach ($item['serials'] as $sn) {
-        echo $gen->renderBlock('serial', ['part_no_s' => $sn]);
+    if (!empty($item['serials'])) {
+        echo $gen->renderBlock('serialhdr', []);
+        foreach ($item['serials'] as $sn) {
+            echo $gen->renderBlock('serial', ['part_no_s' => $sn]);
+        }
     }
 }
 
