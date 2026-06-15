@@ -98,17 +98,29 @@ input[type=color].clr-native {
 }
 .clr-clear:hover { background: #555; color: #fff; }
 
-/* ── Кнопки рамок ───────────────────────────────────────────────────────────── */
-.brd-row { display: flex; gap: 3px; }
+/* ── Border dropdown ─────────────────────────────────────────────────────────── */
+.brd-wrap { position: relative; display: inline-flex; }
+.brd-panel {
+  display: none; position: absolute; top: calc(100% + 4px); left: 0;
+  background: #252525; border: 1px solid #555; border-radius: 5px;
+  padding: 8px; z-index: 500; box-shadow: 0 6px 18px rgba(0,0,0,.5);
+  min-width: 180px;
+}
+.brd-panel.open { display: block; }
+.brd-panel-label { font-size: 10px; color: #777; margin-bottom: 5px; text-transform: uppercase; letter-spacing: .5px; }
+.brd-grid { display: grid; grid-template-columns: repeat(4, 30px); gap: 3px; margin-bottom: 8px; }
+.brd-sep-line { height: 1px; background: #444; margin: 5px 0; }
+.brd-row-w { display: flex; align-items: center; gap: 6px; margin-top: 5px; }
+.brd-row-w label { font-size: 11px; color: #888; white-space: nowrap; }
 .brd-btn {
-  width: 26px; height: 24px; border: 2px solid #555; background: #2a2a2a;
+  width: 30px; height: 28px; border: 1px solid #555; background: #2a2a2a;
   cursor: pointer; border-radius: 3px; display: flex; align-items: center; justify-content: center;
   transition: background .1s;
 }
 .brd-btn:hover { background: #3a3a3a; }
-.brd-btn.active { background: #1a5adf; border-color: #7eb3f7; border-width: 2px; }
-.brd-btn svg { width: 14px; height: 14px; stroke: currentColor; }
-.brd-btn.active svg { stroke: #fff; stroke-width: 1.5; }
+.brd-btn.active { background: #1a5adf; border-color: #7eb3f7; }
+.brd-btn svg { width: 16px; height: 16px; stroke: currentColor; pointer-events: none; }
+.brd-btn.active svg { stroke: #fff; }
 
 /* ── Кнопки выравнивания ────────────────────────────────────────────────────── */
 .fmt-al { width: 28px; height: 24px; padding: 0; display: flex; align-items: center; justify-content: center; }
@@ -391,25 +403,42 @@ input.ci-marker {
 
   <div class="tb-sep"></div>
 
-  <!-- Рамки -->
-  <span class="fl">Border:</span>
-  <div class="brd-row">
-    <div class="brd-btn active" id="brd-none"  title="No border"    onclick="fmtBrd(this,'')">
-      <svg viewBox="0 0 14 14" fill="none" stroke="#666" stroke-width="1" stroke-dasharray="2,2"><rect x="1" y="1" width="12" height="12"/></svg></div>
-    <div class="brd-btn" id="brd-all"   title="All borders"     onclick="fmtBrd(this,'all')">
-      <svg viewBox="0 0 14 14" fill="none" stroke="#ccc" stroke-width="1.3"><rect x="1" y="1" width="12" height="12"/><line x1="7" y1="1" x2="7" y2="13"/><line x1="1" y1="7" x2="13" y2="7"/></svg></div>
-    <div class="brd-btn" id="brd-outer" title="Outer border"  onclick="fmtBrd(this,'outer')">
-      <svg viewBox="0 0 14 14" fill="none" stroke="#ccc" stroke-width="1.8"><rect x="1" y="1" width="12" height="12"/></svg></div>
-    <div class="brd-btn" id="brd-bot"   title="Bottom only"   onclick="fmtBrd(this,'bottom')">
-      <svg viewBox="0 0 14 14" fill="none" stroke="#ccc" stroke-width="1.8"><line x1="1" y1="13" x2="13" y2="13"/></svg></div>
-    <div class="brd-btn" id="brd-tb"    title="Top & bottom" onclick="fmtBrd(this,'topbottom')">
-      <svg viewBox="0 0 14 14" fill="none" stroke="#ccc" stroke-width="1.8"><line x1="1" y1="1" x2="13" y2="1"/><line x1="1" y1="13" x2="13" y2="13"/></svg></div>
+  <!-- Рамки — dropdown -->
+  <div class="brd-wrap" id="brd-wrap">
+    <button class="fmt-btn" id="brd-toggle-btn" onclick="toggleBrdPanel()" title="Border options">
+      Border ▾
+    </button>
+    <div class="brd-panel" id="brd-panel">
+      <div class="brd-panel-label">Type</div>
+      <div class="brd-grid">
+        <div class="brd-btn active" id="brd-none"     title="No border"        onclick="fmtBrd(this,'')">
+          <svg viewBox="0 0 16 16" fill="none" stroke="#666" stroke-width="1" stroke-dasharray="2,2"><rect x="1" y="1" width="14" height="14"/></svg></div>
+        <div class="brd-btn" id="brd-all"            title="All borders"       onclick="fmtBrd(this,'all')">
+          <svg viewBox="0 0 16 16" fill="none" stroke="#ccc" stroke-width="1.5"><rect x="1" y="1" width="14" height="14"/><line x1="8" y1="1" x2="8" y2="15"/><line x1="1" y1="8" x2="15" y2="8"/></svg></div>
+        <div class="brd-btn" id="brd-outer"          title="Outer border"      onclick="fmtBrd(this,'outer')">
+          <svg viewBox="0 0 16 16" fill="none" stroke="#ccc" stroke-width="1.8"><rect x="1" y="1" width="14" height="14"/></svg></div>
+        <div class="brd-btn" id="brd-bot"            title="Bottom only"       onclick="fmtBrd(this,'bottom')">
+          <svg viewBox="0 0 16 16" fill="none" stroke="#ccc" stroke-width="1.8"><line x1="1" y1="15" x2="15" y2="15"/></svg></div>
+        <div class="brd-btn" id="brd-tb"             title="Top & bottom"      onclick="fmtBrd(this,'topbottom')">
+          <svg viewBox="0 0 16 16" fill="none" stroke="#ccc" stroke-width="1.8"><line x1="1" y1="1" x2="15" y2="1"/><line x1="1" y1="15" x2="15" y2="15"/></svg></div>
+        <div class="brd-btn" id="brd-top"            title="Top only"          onclick="fmtBrd(this,'top')">
+          <svg viewBox="0 0 16 16" fill="none" stroke="#ccc" stroke-width="1.8"><line x1="1" y1="1" x2="15" y2="1"/></svg></div>
+        <div class="brd-btn" id="brd-tlb"            title="Top + Left + Bottom"  onclick="fmtBrd(this,'tlb')">
+          <svg viewBox="0 0 16 16" fill="none" stroke="#ccc" stroke-width="1.8"><line x1="1" y1="1" x2="15" y2="1"/><line x1="1" y1="1" x2="1" y2="15"/><line x1="1" y1="15" x2="15" y2="15"/></svg></div>
+        <div class="brd-btn" id="brd-trb"            title="Top + Right + Bottom" onclick="fmtBrd(this,'trb')">
+          <svg viewBox="0 0 16 16" fill="none" stroke="#ccc" stroke-width="1.8"><line x1="1" y1="1" x2="15" y2="1"/><line x1="15" y1="1" x2="15" y2="15"/><line x1="1" y1="15" x2="15" y2="15"/></svg></div>
+      </div>
+      <div class="brd-sep-line"></div>
+      <div class="brd-row-w">
+        <label>Width:</label>
+        <select class="fmt-sel" id="sel-bw" onchange="fmtBrdW(+this.value)" style="width:56px">
+          <option value="1">1px</option>
+          <option value="2">2px</option>
+          <option value="3">3px</option>
+        </select>
+      </div>
+    </div>
   </div>
-  <select class="fmt-sel" id="sel-bw" onchange="fmtBrdW(+this.value)" title="Border width" style="width:52px">
-    <option value="1">1px</option>
-    <option value="2">2px</option>
-    <option value="3">3px</option>
-  </select>
 
   <div class="tb-sep"></div>
   <button class="fmt-btn" onclick="applyRowFmt()" title="Apply current cell format to entire row">→ Row</button>
@@ -837,7 +866,10 @@ function borderCSS(b, w) {
   const t = `${w||1}px solid #555`;
   if (b === 'all' || b === 'outer') return `border:${t};`;
   if (b === 'bottom')               return `border-bottom:${t};`;
+  if (b === 'top')                  return `border-top:${t};`;
   if (b === 'topbottom')            return `border-top:${t};border-bottom:${t};`;
+  if (b === 'tlb')                  return `border-top:${t};border-left:${t};border-bottom:${t};`;
+  if (b === 'trb')                  return `border-top:${t};border-right:${t};border-bottom:${t};`;
   return '';
 }
 function esc(s) {
@@ -894,10 +926,15 @@ function fmtBold()   { fmtMut(c=>c.bold   =!c.bold); }
 function fmtItalic() { fmtMut(c=>c.italic =!c.italic); }
 function fmtSize(v)  { fmtMut(c=>c.fontSize=v?+v:0); }
 function fmtAlign(a) { fmtMut(c=>c.align  = c.align===a?'':a); }
+function toggleBrdPanel() {
+  const p = document.getElementById('brd-panel');
+  p.classList.toggle('open');
+}
 function fmtBrd(el,v) {
   fmtMut(c=>c.border=v);
   document.querySelectorAll('.brd-btn').forEach(b=>b.classList.remove('active'));
   el.classList.add('active');
+  document.getElementById('brd-panel').classList.remove('open');
 }
 function fmtBrdW(w) { fmtMut(c=>c.borderW=w); }
 function applyRowFmt() {
@@ -998,9 +1035,10 @@ function syncClrSwatches(type, val) {
     .forEach(s => s.classList.toggle('active', s.dataset.c === val));
 }
 
-// Close color panels on outside click
+// Close color panels and border panel on outside click
 document.addEventListener('click', e => {
   if (!e.target.closest('.clr-wrap')) closeAllClr();
+  if (!e.target.closest('.brd-wrap')) document.getElementById('brd-panel').classList.remove('open');
 });
 
 function syncFmtBar() {
@@ -1018,7 +1056,7 @@ function syncFmtBar() {
   syncClrSwatches('bg', c.bg||'');
   syncClrSwatches('fc', c.fc||'');
   // border
-  const bmap={'':'brd-none','all':'brd-all','outer':'brd-outer','bottom':'brd-bot','topbottom':'brd-tb'};
+  const bmap={'':'brd-none','all':'brd-all','outer':'brd-outer','bottom':'brd-bot','top':'brd-top','topbottom':'brd-tb','tlb':'brd-tlb','trb':'brd-trb'};
   document.querySelectorAll('.brd-btn').forEach(b=>b.classList.remove('active'));
   const bel = document.getElementById(bmap[c.border||'']||'brd-none');
   if (bel) bel.classList.add('active');
@@ -1387,10 +1425,15 @@ function parseTpl(html) {
   snapshot(); render(false);
 }
 function extractBorder(st) {
-  if(/border\s*:[^;]+/i.test(st)&&!/border-(top|bottom|left|right)/i.test(st))return'all';
-  if(/border-top.*border-bottom|border-bottom.*border-top/i.test(st))return'topbottom';
-  if(/border-bottom/i.test(st))return'bottom';
-  return'';
+  const hasT = /border-top/i.test(st), hasB = /border-bottom/i.test(st);
+  const hasL = /border-left/i.test(st), hasR = /border-right/i.test(st);
+  if (/border\s*:[^;]+/i.test(st) && !hasT && !hasB && !hasL && !hasR) return 'all';
+  if (hasT && hasL && hasB && !hasR) return 'tlb';
+  if (hasT && hasR && hasB && !hasL) return 'trb';
+  if (hasT && hasB) return 'topbottom';
+  if (hasT) return 'top';
+  if (hasB) return 'bottom';
+  return '';
 }
 
 // ── Resize колонок ────────────────────────────────────────────────────────────
