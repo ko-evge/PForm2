@@ -1446,6 +1446,35 @@ document.addEventListener('keydown',e=>{
   if(e.altKey&&e.key==='ArrowUp')  {e.preventDefault();moveRowUp();return;}
   if(e.altKey&&e.key==='ArrowDown'){e.preventDefault();moveRowDown();return;}
   if(e.altKey&&e.key==='Delete')   {e.preventDefault();deleteSelectedRow();return;}
+  // Arrow keys for navigation
+  if(e.key==='ArrowUp' && !e.altKey) {
+    e.preventDefault();
+    let{ri,ci}=focCell;
+    ri=Math.max(0,ri-1);
+    document.querySelector(`input[data-ri="${ri}"][data-ci="${ci}"]`)?.focus();
+    return;
+  }
+  if(e.key==='ArrowDown' && !e.altKey) {
+    e.preventDefault();
+    let{ri,ci}=focCell;
+    ri=Math.min(rows.length-1,ri+1);
+    document.querySelector(`input[data-ri="${ri}"][data-ci="${ci}"]`)?.focus();
+    return;
+  }
+  if(e.key==='ArrowLeft') {
+    e.preventDefault();
+    let{ri,ci}=focCell;
+    ci--;if(ci<-1)ci=colCount-1;
+    document.querySelector(`input[data-ri="${ri}"][data-ci="${ci}"]`)?.focus();
+    return;
+  }
+  if(e.key==='ArrowRight') {
+    e.preventDefault();
+    let{ri,ci}=focCell;
+    ci++;if(ci>=colCount)ci=-1;
+    document.querySelector(`input[data-ri="${ri}"][data-ci="${ci}"]`)?.focus();
+    return;
+  }
   if(e.key==='Tab'){
     e.preventDefault();
     let{ri,ci}=focCell;
