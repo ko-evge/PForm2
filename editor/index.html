@@ -200,8 +200,8 @@ input[type=color].clr-native {
 .bc-6 td.col-a { border-left: 3px solid #e67e22; }
 
 input.ci {
-  position: absolute; left: 0; top: 0; bottom: 0; width: 100%;
-  padding: 4px 6px;
+  position: absolute; left: 1px; top: 1px; right: 1px; bottom: 1px; width: auto;
+  padding: 3px 5px;
   border: none; background: transparent; outline: none;
   font-family: inherit; font-size: inherit; color: inherit;
   font-weight: inherit; font-style: inherit;
@@ -801,7 +801,7 @@ function renderBody(states) {
       const c = row.cells[ci] || mkCell();
       const cfoc = focCell.ri===ri && focCell.ci===ci;
       const tdst = tdStyle(c);
-      const inst = inStyle(c, ri, ci);
+      const inst = inStyle(c);
       h += `<td style="${tdst};width:${colWidths[ci]}px" class="${cfoc?'cfocus':''}">
         <input class="ci" style="${inst}" value="${esc(c.v)}"
           data-ri="${ri}" data-ci="${ci}" oninput="onInput(this)" onfocus="onFocus(${ri},${ci})">
@@ -814,45 +814,22 @@ function renderBody(states) {
 
 function tdStyle(c) {
   let s = '';
-  if (c.bg) s += `background-color:${c.bg};`;
-  if (c.align) s += `text-align:${c.align};`;
+  if (c.bg)     s += `background-color:${c.bg};`;
+  if (c.align)  s += `text-align:${c.align};`;
+  s += borderCSS(c.border);
   return s;
 }
-function inStyle(c, ri, ci) {
+function inStyle(c) {
   let s = '';
   if (c.bold)     s += 'font-weight:bold;';
   if (c.italic)   s += 'font-style:italic;';
   if (c.fontSize) s += `font-size:${c.fontSize}px;`;
   if (c.fc)       s += `color:${c.fc};`;
-  if (ri !== undefined) s += cellBorderCSS(ri, ci, c.border);
   return s;
 }
-function hasBrd(ri, ci) {
-  return !!(rows[ri]?.cells[ci]?.border);
-}
-function cellBorderCSS(ri, ci, b) {
-  if (!b) return '';
-  const t = '1px solid #444';
-  const above = hasBrd(ri - 1, ci);
-  const left  = hasBrd(ri, ci - 1);
-  if (b === 'all' || b === 'outer') {
-    let s = `border-right:${t};border-bottom:${t};`;
-    if (!above) s += `border-top:${t};`;
-    if (!left)  s += `border-left:${t};`;
-    return s;
-  }
-  if (b === 'bottom') return `border-bottom:${t};`;
-  if (b === 'topbottom') {
-    let s = `border-bottom:${t};`;
-    if (!above) s += `border-top:${t};`;
-    return s;
-  }
-  return '';
-}
-// для View/HTML — без контекста соседей, простой border
 function borderCSS(b) {
   if (!b) return '';
-  const t = '1px solid #444';
+  const t = '1px solid #555';
   if (b === 'all' || b === 'outer') return `border:${t};`;
   if (b === 'bottom')               return `border-bottom:${t};`;
   if (b === 'topbottom')            return `border-top:${t};border-bottom:${t};`;
