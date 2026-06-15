@@ -102,24 +102,24 @@ input[type=color].clr-native {
 .brd-wrap { position: relative; display: inline-flex; }
 .brd-panel {
   display: none; position: absolute; top: calc(100% + 4px); left: 0;
-  background: #252525; border: 1px solid #555; border-radius: 5px;
-  padding: 8px; z-index: 500; box-shadow: 0 6px 18px rgba(0,0,0,.5);
-  min-width: 180px;
+  background: #fff; border: 1px solid #bbb; border-radius: 5px;
+  padding: 8px; z-index: 500; box-shadow: 0 4px 14px rgba(0,0,0,.2);
+  min-width: 160px;
 }
 .brd-panel.open { display: block; }
-.brd-panel-label { font-size: 10px; color: #777; margin-bottom: 5px; text-transform: uppercase; letter-spacing: .5px; }
-.brd-grid { display: grid; grid-template-columns: repeat(4, 30px); gap: 3px; margin-bottom: 8px; }
-.brd-sep-line { height: 1px; background: #444; margin: 5px 0; }
-.brd-row-w { display: flex; align-items: center; gap: 6px; margin-top: 5px; }
-.brd-row-w label { font-size: 11px; color: #888; white-space: nowrap; }
+.brd-panel-label { font-size: 10px; color: #999; margin-bottom: 5px; text-transform: uppercase; letter-spacing: .5px; }
+.brd-grid { display: grid; grid-template-columns: repeat(4, 32px); gap: 3px; margin-bottom: 6px; }
+.brd-sep-line { height: 1px; background: #e0e0e0; margin: 5px 0; }
+.brd-row-w { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.brd-row-w label { font-size: 11px; color: #666; white-space: nowrap; }
 .brd-btn {
-  width: 30px; height: 28px; border: 1px solid #555; background: #2a2a2a;
+  width: 32px; height: 30px; border: 1px solid #ccc; background: #f5f5f5;
   cursor: pointer; border-radius: 3px; display: flex; align-items: center; justify-content: center;
   transition: background .1s;
 }
-.brd-btn:hover { background: #3a3a3a; }
-.brd-btn.active { background: #1a5adf; border-color: #7eb3f7; }
-.brd-btn svg { width: 16px; height: 16px; stroke: currentColor; pointer-events: none; }
+.brd-btn:hover { background: #e8f0fe; border-color: #aaa; }
+.brd-btn.active { background: #1a5adf; border-color: #1a5adf; }
+.brd-btn svg { width: 16px; height: 16px; stroke: #333; pointer-events: none; }
 .brd-btn.active svg { stroke: #fff; }
 
 /* ── Кнопки выравнивания ────────────────────────────────────────────────────── */
@@ -414,24 +414,24 @@ input.ci-marker {
         <div class="brd-btn active" id="brd-none"     title="No border"        onclick="fmtBrd(this,'')">
           <svg viewBox="0 0 16 16" fill="none" stroke="#666" stroke-width="1" stroke-dasharray="2,2"><rect x="1" y="1" width="14" height="14"/></svg></div>
         <div class="brd-btn" id="brd-all"            title="All borders"       onclick="fmtBrd(this,'all')">
-          <svg viewBox="0 0 16 16" fill="none" stroke="#ccc" stroke-width="1.5"><rect x="1" y="1" width="14" height="14"/><line x1="8" y1="1" x2="8" y2="15"/><line x1="1" y1="8" x2="15" y2="8"/></svg></div>
+          <svg viewBox="0 0 16 16" fill="none" stroke="#333" stroke-width="1.5"><rect x="1" y="1" width="14" height="14"/><line x1="8" y1="1" x2="8" y2="15"/><line x1="1" y1="8" x2="15" y2="8"/></svg></div>
         <div class="brd-btn" id="brd-outer"          title="Outer border"      onclick="fmtBrd(this,'outer')">
-          <svg viewBox="0 0 16 16" fill="none" stroke="#ccc" stroke-width="1.8"><rect x="1" y="1" width="14" height="14"/></svg></div>
+          <svg viewBox="0 0 16 16" fill="none" stroke="#333" stroke-width="1.8"><rect x="1" y="1" width="14" height="14"/></svg></div>
         <div class="brd-btn" id="brd-bot"            title="Bottom only"       onclick="fmtBrd(this,'bottom')">
-          <svg viewBox="0 0 16 16" fill="none" stroke="#ccc" stroke-width="1.8"><line x1="1" y1="15" x2="15" y2="15"/></svg></div>
+          <svg viewBox="0 0 16 16" fill="none" stroke="#333" stroke-width="1.8"><line x1="1" y1="15" x2="15" y2="15"/></svg></div>
         <div class="brd-btn" id="brd-tb"             title="Top & bottom"      onclick="fmtBrd(this,'topbottom')">
-          <svg viewBox="0 0 16 16" fill="none" stroke="#ccc" stroke-width="1.8"><line x1="1" y1="1" x2="15" y2="1"/><line x1="1" y1="15" x2="15" y2="15"/></svg></div>
+          <svg viewBox="0 0 16 16" fill="none" stroke="#333" stroke-width="1.8"><line x1="1" y1="1" x2="15" y2="1"/><line x1="1" y1="15" x2="15" y2="15"/></svg></div>
         <div class="brd-btn" id="brd-top"            title="Top only"          onclick="fmtBrd(this,'top')">
-          <svg viewBox="0 0 16 16" fill="none" stroke="#ccc" stroke-width="1.8"><line x1="1" y1="1" x2="15" y2="1"/></svg></div>
+          <svg viewBox="0 0 16 16" fill="none" stroke="#333" stroke-width="1.8"><line x1="1" y1="1" x2="15" y2="1"/></svg></div>
         <div class="brd-btn" id="brd-tlb"            title="Top + Left + Bottom"  onclick="fmtBrd(this,'tlb')">
-          <svg viewBox="0 0 16 16" fill="none" stroke="#ccc" stroke-width="1.8"><line x1="1" y1="1" x2="15" y2="1"/><line x1="1" y1="1" x2="1" y2="15"/><line x1="1" y1="15" x2="15" y2="15"/></svg></div>
+          <svg viewBox="0 0 16 16" fill="none" stroke="#333" stroke-width="1.8"><line x1="1" y1="1" x2="15" y2="1"/><line x1="1" y1="1" x2="1" y2="15"/><line x1="1" y1="15" x2="15" y2="15"/></svg></div>
         <div class="brd-btn" id="brd-trb"            title="Top + Right + Bottom" onclick="fmtBrd(this,'trb')">
-          <svg viewBox="0 0 16 16" fill="none" stroke="#ccc" stroke-width="1.8"><line x1="1" y1="1" x2="15" y2="1"/><line x1="15" y1="1" x2="15" y2="15"/><line x1="1" y1="15" x2="15" y2="15"/></svg></div>
+          <svg viewBox="0 0 16 16" fill="none" stroke="#333" stroke-width="1.8"><line x1="1" y1="1" x2="15" y2="1"/><line x1="15" y1="1" x2="15" y2="15"/><line x1="1" y1="15" x2="15" y2="15"/></svg></div>
       </div>
       <div class="brd-sep-line"></div>
       <div class="brd-row-w">
         <label>Width:</label>
-        <select class="fmt-sel" id="sel-bw" onchange="fmtBrdW(+this.value)" style="width:56px">
+        <select class="fmt-sel" id="sel-bw" onchange="fmtBrdW(+this.value)" style="width:56px;background:#fff;color:#222;border-color:#ccc">
           <option value="1">1px</option>
           <option value="2">2px</option>
           <option value="3">3px</option>
