@@ -801,7 +801,7 @@ function renderBody(states) {
       const c = row.cells[ci] || mkCell();
       const cfoc = focCell.ri===ri && focCell.ci===ci;
       const tdst = tdStyle(c);
-      const inst = inStyle(c);
+      const inst = inStyle(c, ri, ci);
       h += `<td style="${tdst};width:${colWidths[ci]}px" class="${cfoc?'cfocus':''}">
         <input class="ci" style="${inst}" value="${esc(c.v)}"
           data-ri="${ri}" data-ci="${ci}" oninput="onInput(this)" onfocus="onFocus(${ri},${ci})">
@@ -818,21 +818,44 @@ function tdStyle(c) {
   if (c.align) s += `text-align:${c.align};`;
   return s;
 }
-function inStyle(c) {
+function inStyle(c, ri, ci) {
   let s = '';
   if (c.bold)     s += 'font-weight:bold;';
   if (c.italic)   s += 'font-style:italic;';
   if (c.fontSize) s += `font-size:${c.fontSize}px;`;
   if (c.fc)       s += `color:${c.fc};`;
-  s += borderCSS(c.border);
+  if (ri !== undefined) s += cellBorderCSS(ri, ci, c.border);
   return s;
 }
+function hasBrd(ri, ci) {
+  return !!(rows[ri]?.cells[ci]?.border);
+}
+function cellBorderCSS(ri, ci, b) {
+  if (!b) return '';
+  const t = '1px solid #444';
+  const above = hasBrd(ri - 1, ci);
+  const left  = hasBrd(ri, ci - 1);
+  if (b === 'all' || b === 'outer') {
+    let s = `border-right:${t};border-bottom:${t};`;
+    if (!above) s += `border-top:${t};`;
+    if (!left)  s += `border-left:${t};`;
+    return s;
+  }
+  if (b === 'bottom') return `border-bottom:${t};`;
+  if (b === 'topbottom') {
+    let s = `border-bottom:${t};`;
+    if (!above) s += `border-top:${t};`;
+    return s;
+  }
+  return '';
+}
+// для View/HTML — без контекста соседей, простой border
 function borderCSS(b) {
   if (!b) return '';
-  const c = '#444', w = '1px';
-  if (b==='all'||b==='outer') return `box-shadow:inset 0 0 0 ${w} ${c};`;
-  if (b==='bottom')           return `box-shadow:inset 0 -${w} 0 0 ${c};`;
-  if (b==='topbottom')        return `box-shadow:inset 0 ${w} 0 0 ${c},inset 0 -${w} 0 0 ${c};`;
+  const t = '1px solid #444';
+  if (b === 'all' || b === 'outer') return `border:${t};`;
+  if (b === 'bottom')               return `border-bottom:${t};`;
+  if (b === 'topbottom')            return `border-top:${t};border-bottom:${t};`;
   return '';
 }
 function esc(s) {
