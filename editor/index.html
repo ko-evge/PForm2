@@ -1445,7 +1445,7 @@ document.addEventListener('keydown',e=>{
   if(e.target.tagName!=='INPUT')return;
   if(e.ctrlKey&&e.key==='b'){e.preventDefault();fmtBold();return;}
   if(e.ctrlKey&&e.key==='i'){e.preventDefault();fmtItalic();return;}
-  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();addRowBelow();return;}
+  if(e.key==='Enter'){e.preventDefault();if(e.shiftKey)addRowBelow();else{let{ri,ci}=focCell;ri=Math.min(rows.length-1,ri+1);document.querySelector(`input[data-ri="${ri}"][data-ci="${ci}"]`)?.focus();}return;}
   if(e.altKey&&e.key==='ArrowUp')  {e.preventDefault();moveRowUp();return;}
   if(e.altKey&&e.key==='ArrowDown'){e.preventDefault();moveRowDown();return;}
   if(e.altKey&&e.key==='Delete')   {e.preventDefault();deleteSelectedRow();return;}
