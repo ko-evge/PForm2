@@ -5,22 +5,24 @@
 <title>PForm2 — Template Editor</title>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: Arial, sans-serif; font-size: 13px; background: #3c3c3c; color: #222; }
+body { font-family: Arial, sans-serif; font-size: 13px; background: #3c3c3c; color: #222; user-select: none; }
 
-/* ── Toolbar ───────────────────────────────────────────────────────────── */
+/* ── Toolbar ───────────────────────────────────────────────────────────────── */
 .toolbar {
   background: #2b2b2b; border-bottom: 1px solid #111;
-  padding: 6px 12px; display: flex; align-items: center; gap: 5px;
-  position: sticky; top: 0; z-index: 200;
+  padding: 5px 10px; display: flex; align-items: center; gap: 4px;
+  position: sticky; top: 0; z-index: 200; flex-wrap: wrap;
 }
-.toolbar-title { font-size: 13px; font-weight: bold; color: #7eb3f7; margin-right: 8px; font-family: Arial; }
-.tb-sep { width: 1px; height: 20px; background: #555; margin: 0 3px; }
+.toolbar-title { font-size: 13px; font-weight: bold; color: #7eb3f7; margin-right: 6px; white-space: nowrap; }
+.tb-sep { width: 1px; height: 20px; background: #555; margin: 0 3px; flex-shrink: 0; }
 
 .tb-btn {
-  padding: 3px 9px; border: 1px solid #555; background: #3a3a3a; color: #ddd;
+  padding: 3px 8px; border: 1px solid #555; background: #3a3a3a; color: #ddd;
   cursor: pointer; border-radius: 3px; font-size: 12px; font-family: Arial; white-space: nowrap;
+  transition: background .1s;
 }
 .tb-btn:hover { background: #4a4a4a; }
+.tb-btn:disabled { opacity: .4; cursor: default; }
 .tb-btn.green { background: #2d6a2d; border-color: #3a8a3a; color: #aef0ae; }
 .tb-btn.green:hover { background: #3a8a3a; }
 .tb-btn.blue  { background: #1a4a8a; border-color: #2a6abf; color: #a8cfff; }
@@ -28,103 +30,93 @@ body { font-family: Arial, sans-serif; font-size: 13px; background: #3c3c3c; col
 .tb-btn.red   { background: #6a1a1a; border-color: #8a2a2a; color: #ffaaaa; }
 .tb-btn.red:hover   { background: #8a2a2a; }
 
-/* ── Панель форматирования ──────────────────────────────────────────────── */
+/* ── Format bar ────────────────────────────────────────────────────────────── */
 .format-bar {
-  background: #222; border-bottom: 1px solid #111;
-  padding: 4px 12px; display: flex; align-items: center; gap: 8px;
-  position: sticky; top: 35px; z-index: 199;
+  background: #1e1e1e; border-bottom: 1px solid #111;
+  padding: 3px 10px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  position: sticky; top: 33px; z-index: 199;
 }
-.fl { font-size: 11px; color: #888; font-family: Arial; }
+.fl { font-size: 11px; color: #777; white-space: nowrap; }
 
 .fmt-btn {
-  padding: 2px 8px; border: 1px solid #555; background: #333; color: #ccc;
+  padding: 2px 7px; border: 1px solid #555; background: #2a2a2a; color: #ccc;
   cursor: pointer; border-radius: 3px; font-size: 12px; font-family: Arial;
+  transition: background .1s; white-space: nowrap;
 }
-.fmt-btn:hover { background: #444; }
-.fmt-btn.active { background: #1a4a8a; border-color: #4a8adf; color: #fff; }
-.fmt-btn-b { font-weight: bold; font-size: 13px; min-width: 26px; }
-.fmt-btn-i { font-style: italic; font-size: 13px; min-width: 26px; font-family: serif; }
+.fmt-btn:hover { background: #3a3a3a; }
+.fmt-btn.active { background: #1a4a8a; border-color: #5090df; color: #fff; }
+.fmt-b  { font-weight: bold; font-size: 13px; min-width: 24px; text-align: center; }
+.fmt-i  { font-style: italic; font-size: 13px; min-width: 24px; text-align: center; font-family: serif; }
+.fmt-al { min-width: 24px; text-align: center; font-size: 14px; }
 
-.color-row { display: flex; gap: 3px; align-items: center; }
+select.fmt-sel {
+  padding: 2px 4px; border: 1px solid #555; background: #2a2a2a; color: #ccc;
+  border-radius: 3px; font-size: 12px; font-family: Arial; cursor: pointer; height: 24px;
+}
+select.fmt-sel:focus { outline: none; border-color: #5090df; }
+
+/* Color swatches */
+.cpal { display: flex; gap: 3px; align-items: center; }
 .csw {
-  width: 18px; height: 18px; border-radius: 2px; border: 2px solid transparent;
-  cursor: pointer; flex-shrink: 0;
+  width: 17px; height: 17px; border-radius: 2px; border: 2px solid transparent;
+  cursor: pointer; flex-shrink: 0; transition: transform .1s;
 }
 .csw:hover { border-color: #aaa; transform: scale(1.2); }
 .csw.active { border-color: #7eb3f7 !important; }
-.csw-none { background: repeating-linear-gradient(45deg,#444 0,#444 3px,#222 3px,#222 6px); border-color: #555 !important; }
+.csw-none { background: repeating-linear-gradient(45deg,#444 0,#444 3px,#222 3px,#222 6px); border-color: #666 !important; }
 
+/* Border buttons */
 .brd-row { display: flex; gap: 3px; }
 .brd-btn {
-  width: 26px; height: 22px; border: 1px solid #555; background: #333;
+  width: 24px; height: 22px; border: 1px solid #555; background: #2a2a2a;
   cursor: pointer; border-radius: 3px; display: flex; align-items: center; justify-content: center;
+  transition: background .1s;
 }
-.brd-btn:hover { background: #444; }
-.brd-btn.active { background: #1a4a8a; border-color: #4a8adf; }
-.brd-btn svg { width: 14px; height: 14px; }
+.brd-btn:hover { background: #3a3a3a; }
+.brd-btn.active { background: #1a4a8a; border-color: #5090df; }
+.brd-btn svg { width: 13px; height: 13px; }
 
-/* ── Стол (серый фон вокруг бумаги) ───────────────────────────────────── */
-.editor-wrap { padding: 20px; overflow: auto; min-height: calc(100vh - 80px); }
+/* ── Рабочая область ───────────────────────────────────────────────────────── */
+.editor-wrap { padding: 20px; overflow: auto; min-height: calc(100vh - 100px); }
 
-/* ── Бумага ────────────────────────────────────────────────────────────── */
+/* ── Таблица-бумага ────────────────────────────────────────────────────────── */
 #tpl {
   border-collapse: collapse; background: #fff;
-  box-shadow: 0 2px 16px rgba(0,0,0,0.5);
-  table-layout: fixed;
+  box-shadow: 0 3px 20px rgba(0,0,0,.5);
+  table-layout: fixed; border: 1px solid #aaa;
   font-family: Arial, sans-serif; font-size: 12px; color: #000;
-  border: 1px solid #aaa;
 }
-
 #tpl thead th {
   background: #f0f0f0; color: #555; font-size: 11px; font-weight: normal;
   padding: 3px 4px; border: 1px solid #bbb; text-align: center;
   position: relative; user-select: none; white-space: nowrap; overflow: hidden;
 }
-#tpl thead th.th-n  { width: 35px; }
-#tpl thead th.th-a  { width: 160px; color: #1a5a9a; font-weight: bold; }
+#tpl thead th.th-n { width: 35px; }
+#tpl thead th.th-a { width: 160px; color: #1a5a9a; font-weight: bold; }
 
-/* Хэндл ресайза колонки */
 .col-rh {
   position: absolute; right: 0; top: 0; bottom: 0; width: 5px;
-  cursor: col-resize; background: transparent; z-index: 10;
+  cursor: col-resize; z-index: 10;
 }
-.col-rh:hover, .col-rh.dragging { background: #4a8adf; }
+.col-rh:hover, .col-rh.drag { background: #4a8adf; }
 
-#tpl td {
-  border: 1px solid #d8d8d8; padding: 0; vertical-align: middle;
-  overflow: hidden; white-space: nowrap;
-}
+#tpl td { border: 1px solid #d8d8d8; padding: 0; vertical-align: middle; overflow: hidden; white-space: nowrap; }
 #tpl td.col-n {
-  background: #f5f5f5 !important; color: #999; font-size: 10px;
-  text-align: center; width: 35px; border-right: 1px solid #bbb;
-  position: relative; cursor: default; user-select: none; vertical-align: top;
-  padding-top: 3px;
+  background: #f5f5f5 !important; color: #999; font-size: 10px; text-align: center;
+  width: 35px; border-right: 1px solid #bbb; position: relative;
+  cursor: default; user-select: none; vertical-align: top; padding-top: 3px;
 }
 #tpl td.col-a { width: 160px; }
+#tpl tr.sel td.col-n { background: #ddeeff !important; color: #1a5a9a; }
+#tpl td.cfocus { outline: 2px solid #1a5adf; outline-offset: -2px; }
 
-/* Хэндл ресайза строки */
 .row-rh {
   position: absolute; left: 0; right: 0; bottom: 0; height: 4px;
   cursor: row-resize; background: transparent;
 }
-.row-rh:hover, .row-rh.dragging { background: #4a8adf; }
+.row-rh:hover, .row-rh.drag { background: #4a8adf; }
 
-/* Выделенная строка */
-#tpl tr.sel td.col-n { background: #ddeeff !important; color: #1a5a9a; }
-
-/* Выделенная ячейка */
-#tpl td.cell-focused { outline: 2px solid #1a5adf; outline-offset: -2px; }
-
-/* Блок-маркеры в col A */
-.marker-tag {
-  display: inline-block; padding: 1px 5px; border-radius: 3px; font-size: 11px;
-  font-family: Consolas, monospace; font-weight: bold; white-space: nowrap;
-}
-.marker-open  { background: #ddeeff; color: #1a5a9a; border: 1px solid #aaccee; }
-.marker-close { background: #fff0f0; color: #aa2222; border: 1px solid #ffcccc; }
-.marker-cont  { color: #999; font-size: 10px; font-family: Consolas, monospace; }
-
-/* Полоска блока слева от col-a */
+/* Блок-цвета */
 .bc-0 td.col-a { border-left: 3px solid #4a90d9; }
 .bc-1 td.col-a { border-left: 3px solid #27ae60; }
 .bc-2 td.col-a { border-left: 3px solid #f39c12; }
@@ -133,27 +125,54 @@ body { font-family: Arial, sans-serif; font-size: 13px; background: #3c3c3c; col
 .bc-5 td.col-a { border-left: 3px solid #1abc9c; }
 .bc-6 td.col-a { border-left: 3px solid #e67e22; }
 
-/* Инпут в ячейке */
 input.ci {
   width: 100%; height: 100%; padding: 2px 5px;
   border: none; background: transparent; outline: none;
   font-family: inherit; font-size: inherit; color: inherit;
   font-weight: inherit; font-style: inherit;
+  user-select: text;
 }
 input.ci-marker {
-  font-family: Consolas, monospace; font-size: 11px;
-  color: #1a5a9a; font-weight: bold;
+  font-family: Consolas, monospace; font-size: 11px; color: #1a5a9a; font-weight: bold;
 }
 
-/* Превью */
+/* ── Контекстное меню ──────────────────────────────────────────────────────── */
+#ctx {
+  display: none; position: fixed; background: #fff; border: 1px solid #bbb;
+  box-shadow: 2px 4px 12px rgba(0,0,0,.25); border-radius: 4px; z-index: 1000;
+  min-width: 190px; font-size: 12px; font-family: Arial;
+}
+.ctx-item {
+  padding: 6px 14px; cursor: pointer; color: #222; white-space: nowrap;
+}
+.ctx-item:hover { background: #e8f0fe; color: #1a5a9a; }
+.ctx-sep { height: 1px; background: #e0e0e0; margin: 3px 0; }
+.ctx-item.danger:hover { background: #fdecea; color: #c62828; }
+
+/* ── Превью ────────────────────────────────────────────────────────────────── */
 #pvpanel {
-  display: none; margin: 0 20px 60px; background: #fff; border: 1px solid #999;
-  border-radius: 4px; padding: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  display: none; margin: 0 20px 80px; background: #fff;
+  border: 1px solid #999; border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.3); overflow: hidden;
 }
-#pvpanel h3 { color: #1a5a9a; margin-bottom: 8px; font-size: 13px; }
-#pvcode { white-space: pre; font-size: 11px; color: #060; font-family: Consolas, monospace; overflow: auto; max-height: 280px; }
+.pv-top {
+  background: #f5f5f5; border-bottom: 1px solid #ddd;
+  padding: 8px 14px; display: flex; gap: 8px; align-items: flex-start;
+}
+.pv-top label { font-size: 12px; color: #555; font-weight: bold; }
+#pv-json {
+  flex: 1; height: 90px; font-family: Consolas, monospace; font-size: 11px;
+  border: 1px solid #ccc; border-radius: 3px; padding: 5px 7px;
+  resize: vertical; color: #000; background: #fff;
+}
+#pv-out {
+  padding: 16px 20px; overflow-x: auto;
+  font-family: Arial, sans-serif; font-size: 12px;
+}
+#pv-out table { border-collapse: collapse; }
+#pv-out td, #pv-out th { border: 1px solid #ddd; padding: 3px 7px; }
 
-/* Статусбар */
+/* ── Статусбар ─────────────────────────────────────────────────────────────── */
 .sb {
   position: fixed; bottom: 0; left: 0; right: 0;
   background: #2b2b2b; border-top: 1px solid #111;
@@ -161,188 +180,289 @@ input.ci-marker {
 }
 .sb b { color: #7eb3f7; }
 
-/* Drag overlay */
-#drag-overlay { display: none; position: fixed; inset: 0; z-index: 9999; }
-#drag-overlay.col-resize { cursor: col-resize; }
-#drag-overlay.row-resize { cursor: row-resize; }
+/* Overlay для drag */
+#ov { display: none; position: fixed; inset: 0; z-index: 9999; }
+#ov.col-r { cursor: col-resize; }
+#ov.row-r { cursor: row-resize; }
 </style>
 </head>
 <body>
 
-<!-- Toolbar -->
+<!-- ── Toolbar ────────────────────────────────────────────────────────────── -->
 <div class="toolbar">
-  <span class="toolbar-title">PForm2 Template Editor</span>
+  <span class="toolbar-title">PForm2 Editor</span>
   <div class="tb-sep"></div>
-  <label class="tb-btn" title="Открыть HTML шаблон">📂 Открыть<input type="file" accept=".html" style="display:none" onchange="openFile(this)"></label>
+  <label class="tb-btn" title="Открыть HTML">📂 Открыть<input type="file" accept=".html" style="display:none" onchange="openFile(this)"></label>
   <button class="tb-btn green" onclick="saveHtml()">💾 Сохранить</button>
   <button class="tb-btn" onclick="copyHtml()">📋 Копировать</button>
   <div class="tb-sep"></div>
+  <button class="tb-btn" id="btn-undo" onclick="undo()" title="Ctrl+Z" disabled>↩ Undo</button>
+  <button class="tb-btn" id="btn-redo" onclick="redo()" title="Ctrl+Y" disabled>↪ Redo</button>
+  <div class="tb-sep"></div>
   <button class="tb-btn" onclick="addRowBelow()">+ Строка</button>
   <button class="tb-btn red" onclick="deleteSelectedRow()">− Строка</button>
-  <div class="tb-sep"></div>
-  <button class="tb-btn" onclick="addCol()">+ Колонка</button>
-  <button class="tb-btn red" onclick="deleteCol()">− Колонка</button>
+  <button class="tb-btn" onclick="addCol()">+ Кол.</button>
+  <button class="tb-btn red" onclick="deleteCol()">− Кол.</button>
   <div class="tb-sep"></div>
   <button class="tb-btn" onclick="insertBlockTpl()">Вставить блок</button>
   <div class="tb-sep"></div>
-  <button class="tb-btn blue" onclick="togglePreview()">HTML &lt;/&gt;</button>
+  <button class="tb-btn blue" onclick="togglePreview()">▶ Превью</button>
+  <button class="tb-btn" onclick="toggleHtml()">HTML</button>
 </div>
 
-<!-- Format bar -->
+<!-- ── Format bar ─────────────────────────────────────────────────────────── -->
 <div class="format-bar">
-  <span class="fl">Ячейка:</span>
-  <button class="fmt-btn fmt-btn-b" id="btn-b" onclick="fmtBold()" title="Ctrl+B">B</button>
-  <button class="fmt-btn fmt-btn-i" id="btn-i" onclick="fmtItalic()" title="Ctrl+I">I</button>
+  <!-- Шрифт -->
+  <button class="fmt-btn fmt-b" id="btn-b" onclick="fmtBold()"   title="Ctrl+B">B</button>
+  <button class="fmt-btn fmt-i" id="btn-i" onclick="fmtItalic()" title="Ctrl+I">I</button>
+  <select class="fmt-sel" id="sel-sz" onchange="fmtSize(this.value)" title="Размер шрифта">
+    <option value="">—</option>
+    <option value="9">9</option><option value="10">10</option>
+    <option value="11">11</option><option value="12" selected>12</option>
+    <option value="13">13</option><option value="14">14</option>
+    <option value="16">16</option><option value="18">18</option>
+    <option value="20">20</option><option value="24">24</option>
+  </select>
+
   <div class="tb-sep"></div>
+
+  <!-- Выравнивание -->
+  <span class="fl">Выравн.:</span>
+  <button class="fmt-btn fmt-al" id="al-l" onclick="fmtAlign('left')"   title="По левому краю">≡</button>
+  <button class="fmt-btn fmt-al" id="al-c" onclick="fmtAlign('center')" title="По центру">≡</button>
+  <button class="fmt-btn fmt-al" id="al-r" onclick="fmtAlign('right')"  title="По правому краю">≡</button>
+
+  <div class="tb-sep"></div>
+
+  <!-- Фон -->
   <span class="fl">Фон:</span>
-  <div class="color-row" id="cpal">
-    <div class="csw csw-none active" data-c="" title="Прозрачный" onclick="fmtBg(this,'')"></div>
-    <div class="csw" style="background:#fff;border:1px solid #ccc" data-c="#ffffff" title="Белый"    onclick="fmtBg(this,'#ffffff')"></div>
-    <div class="csw" style="background:#dce6f1" data-c="#dce6f1" title="Голубой"  onclick="fmtBg(this,'#dce6f1')"></div>
-    <div class="csw" style="background:#e2efda" data-c="#e2efda" title="Зелёный"  onclick="fmtBg(this,'#e2efda')"></div>
-    <div class="csw" style="background:#fff2cc" data-c="#fff2cc" title="Жёлтый"   onclick="fmtBg(this,'#fff2cc')"></div>
-    <div class="csw" style="background:#fce4d6" data-c="#fce4d6" title="Оранжевый" onclick="fmtBg(this,'#fce4d6')"></div>
-    <div class="csw" style="background:#ededed" data-c="#ededed" title="Серый"    onclick="fmtBg(this,'#ededed')"></div>
-    <div class="csw" style="background:#d0e0ff" data-c="#d0e0ff" title="Синий"    onclick="fmtBg(this,'#d0e0ff')"></div>
-    <div class="csw" style="background:#f4ccff" data-c="#f4ccff" title="Фиолетовый" onclick="fmtBg(this,'#f4ccff')"></div>
-    <div class="csw" style="background:#ffd7d7" data-c="#ffd7d7" title="Красный"  onclick="fmtBg(this,'#ffd7d7')"></div>
-    <div class="csw" style="background:#1a3a5c" data-c="#1a3a5c" title="Тёмный"   onclick="fmtBg(this,'#1a3a5c')"></div>
+  <div class="cpal" id="cpal">
+    <div class="csw csw-none active" data-c=""       onclick="fmtBg(this,'')"       title="Нет"></div>
+    <div class="csw" style="background:#fff;border:1px solid #ccc" data-c="#ffffff" onclick="fmtBg(this,'#ffffff')" title="Белый"></div>
+    <div class="csw" style="background:#dce6f1" data-c="#dce6f1"   onclick="fmtBg(this,'#dce6f1')" title="Голубой"></div>
+    <div class="csw" style="background:#e2efda" data-c="#e2efda"   onclick="fmtBg(this,'#e2efda')" title="Зелёный"></div>
+    <div class="csw" style="background:#fff2cc" data-c="#fff2cc"   onclick="fmtBg(this,'#fff2cc')" title="Жёлтый"></div>
+    <div class="csw" style="background:#fce4d6" data-c="#fce4d6"   onclick="fmtBg(this,'#fce4d6')" title="Оранжевый"></div>
+    <div class="csw" style="background:#ededed" data-c="#ededed"   onclick="fmtBg(this,'#ededed')" title="Серый"></div>
+    <div class="csw" style="background:#d0e0ff" data-c="#d0e0ff"   onclick="fmtBg(this,'#d0e0ff')" title="Синий"></div>
+    <div class="csw" style="background:#ffd7d7" data-c="#ffd7d7"   onclick="fmtBg(this,'#ffd7d7')" title="Красный"></div>
+    <div class="csw" style="background:#f4ccff" data-c="#f4ccff"   onclick="fmtBg(this,'#f4ccff')" title="Фиол."></div>
+    <div class="csw" style="background:#1a3a5c" data-c="#1a3a5c"   onclick="fmtBg(this,'#1a3a5c')" title="Тёмный"></div>
   </div>
-  <span class="fl" id="lbl-fc" style="display:none">Текст:</span>
-  <div class="color-row" id="fcpal" style="display:none">
-    <div class="csw csw-none active" data-c="" title="Авто"       onclick="fmtFc(this,'')"></div>
-    <div class="csw" style="background:#000" data-c="#000000"    onclick="fmtFc(this,'#000000')"></div>
-    <div class="csw" style="background:#fff;border:1px solid #ccc" data-c="#ffffff" onclick="fmtFc(this,'#ffffff')"></div>
-    <div class="csw" style="background:#1a3a8a" data-c="#1a3a8a" onclick="fmtFc(this,'#1a3a8a')"></div>
-    <div class="csw" style="background:#155a15" data-c="#155a15" onclick="fmtFc(this,'#155a15')"></div>
-    <div class="csw" style="background:#8a1515" data-c="#8a1515" onclick="fmtFc(this,'#8a1515')"></div>
-    <div class="csw" style="background:#888"    data-c="#888888" onclick="fmtFc(this,'#888888')"></div>
-  </div>
+
   <div class="tb-sep"></div>
+
+  <!-- Цвет текста -->
+  <span class="fl">Текст:</span>
+  <div class="cpal" id="fcpal">
+    <div class="csw csw-none active" data-c=""       onclick="fmtFc(this,'')"       title="Авто"></div>
+    <div class="csw" style="background:#000"          data-c="#000000" onclick="fmtFc(this,'#000000')" title="Чёрный"></div>
+    <div class="csw" style="background:#fff;border:1px solid #ccc" data-c="#ffffff" onclick="fmtFc(this,'#ffffff')" title="Белый"></div>
+    <div class="csw" style="background:#1a3a8a"       data-c="#1a3a8a" onclick="fmtFc(this,'#1a3a8a')" title="Синий"></div>
+    <div class="csw" style="background:#155a15"       data-c="#155a15" onclick="fmtFc(this,'#155a15')" title="Зелёный"></div>
+    <div class="csw" style="background:#8a1515"       data-c="#8a1515" onclick="fmtFc(this,'#8a1515')" title="Красный"></div>
+    <div class="csw" style="background:#777"          data-c="#777777" onclick="fmtFc(this,'#777777')" title="Серый"></div>
+  </div>
+
+  <div class="tb-sep"></div>
+
+  <!-- Рамки -->
   <span class="fl">Рамка:</span>
   <div class="brd-row">
-    <div class="brd-btn active" id="brd-none"   title="Нет"            onclick="fmtBrd(this,'')">
-      <svg viewBox="0 0 14 14" fill="none" stroke="#888" stroke-width="1" stroke-dasharray="2,2"><rect x="1" y="1" width="12" height="12"/></svg></div>
-    <div class="brd-btn" id="brd-all"    title="Все рамки"        onclick="fmtBrd(this,'all')">
-      <svg viewBox="0 0 14 14" fill="none" stroke="#ccc" stroke-width="1.2"><rect x="1" y="1" width="12" height="12"/><line x1="7" y1="1" x2="7" y2="13"/><line x1="1" y1="7" x2="13" y2="7"/></svg></div>
-    <div class="brd-btn" id="brd-outer"  title="Внешняя"          onclick="fmtBrd(this,'outer')">
-      <svg viewBox="0 0 14 14" fill="none" stroke="#ccc" stroke-width="1.5"><rect x="1" y="1" width="12" height="12"/></svg></div>
-    <div class="brd-btn" id="brd-bot"    title="Снизу"            onclick="fmtBrd(this,'bottom')">
-      <svg viewBox="0 0 14 14" fill="none" stroke="#ccc" stroke-width="1.5"><line x1="1" y1="13" x2="13" y2="13"/></svg></div>
-    <div class="brd-btn" id="brd-tb"     title="Сверху и снизу"  onclick="fmtBrd(this,'topbottom')">
-      <svg viewBox="0 0 14 14" fill="none" stroke="#ccc" stroke-width="1.5"><line x1="1" y1="1" x2="13" y2="1"/><line x1="1" y1="13" x2="13" y2="13"/></svg></div>
+    <div class="brd-btn active" id="brd-none"  title="Нет"         onclick="fmtBrd(this,'')">
+      <svg viewBox="0 0 13 13" fill="none" stroke="#888" stroke-width="1" stroke-dasharray="2,2"><rect x="1" y="1" width="11" height="11"/></svg></div>
+    <div class="brd-btn" id="brd-all"   title="Все рамки"    onclick="fmtBrd(this,'all')">
+      <svg viewBox="0 0 13 13" fill="none" stroke="#ccc" stroke-width="1.2"><rect x="1" y="1" width="11" height="11"/><line x1="6.5" y1="1" x2="6.5" y2="12"/><line x1="1" y1="6.5" x2="12" y2="6.5"/></svg></div>
+    <div class="brd-btn" id="brd-outer" title="Внешняя"      onclick="fmtBrd(this,'outer')">
+      <svg viewBox="0 0 13 13" fill="none" stroke="#ccc" stroke-width="1.5"><rect x="1" y="1" width="11" height="11"/></svg></div>
+    <div class="brd-btn" id="brd-bot"   title="Снизу"        onclick="fmtBrd(this,'bottom')">
+      <svg viewBox="0 0 13 13" fill="none" stroke="#ccc" stroke-width="1.5"><line x1="1" y1="12" x2="12" y2="12"/></svg></div>
+    <div class="brd-btn" id="brd-tb"    title="Верх+Низ"     onclick="fmtBrd(this,'topbottom')">
+      <svg viewBox="0 0 13 13" fill="none" stroke="#ccc" stroke-width="1.5"><line x1="1" y1="1" x2="12" y2="1"/><line x1="1" y1="12" x2="12" y2="12"/></svg></div>
   </div>
+
   <div class="tb-sep"></div>
-  <button class="fmt-btn" onclick="applyRowFmt()" title="Применить к строке">→ Строка</button>
-  <div class="tb-sep"></div>
-  <span class="fl">Цвет текста</span>
-  <button class="fmt-btn" onclick="toggleFcPal()">Aa</button>
+  <button class="fmt-btn" onclick="applyRowFmt()">→ Строка</button>
 </div>
 
-<!-- Редактор -->
-<div class="editor-wrap">
+<!-- ── Редактор ───────────────────────────────────────────────────────────── -->
+<div class="editor-wrap" id="editor-wrap">
   <table id="tpl">
     <thead><tr id="th-row"></tr></thead>
     <tbody id="tb-body"></tbody>
   </table>
 </div>
 
-<!-- Превью -->
+<!-- ── Превью ─────────────────────────────────────────────────────────────── -->
 <div id="pvpanel">
-  <h3>HTML для PForm2</h3>
-  <pre id="pvcode"></pre>
+  <div class="pv-top">
+    <div style="display:flex;flex-direction:column;gap:4px;flex:1">
+      <label>Тестовые данные (JSON):</label>
+      <textarea id="pv-json" spellcheck="false">{
+  "title":    { "period": "01.01.2026 — 31.12.2026" },
+  "colhdr":   {},
+  "item":     [
+    { "__rownum__": 1, "name": "Товар А", "qty": "10",  "amount": "1 500,00" },
+    { "__rownum__": 2, "name": "Товар Б", "qty": "5",   "amount": "750,00"   },
+    { "__rownum__": 3, "name": "Товар В", "qty": "20",  "amount": "3 200,00" }
+  ],
+  "footer":   { "qty": "35",  "amount": "5 450,00" },
+  "total":    { "qty": "35",  "amount": "5 450,00" }
+}</textarea>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px;padding-top:18px">
+      <button class="tb-btn blue" onclick="runPreview()">▶ Рендер</button>
+      <button class="tb-btn" onclick="document.getElementById('pvpanel').style.display='none'">✕ Закрыть</button>
+    </div>
+  </div>
+  <div id="pv-out"><em style="color:#999">Нажмите ▶ Рендер</em></div>
 </div>
 
-<!-- Статусбар -->
+<!-- ── HTML-превью ────────────────────────────────────────────────────────── -->
+<div id="html-panel" style="display:none;margin:0 20px 80px;background:#1e1e1e;border:1px solid #444;border-radius:4px;padding:14px">
+  <h3 style="color:#7eb3f7;margin-bottom:8px;font-size:13px">Сгенерированный HTML</h3>
+  <pre id="html-code" style="white-space:pre;font-size:11px;color:#a6e3a1;font-family:Consolas,monospace;overflow:auto;max-height:280px"></pre>
+</div>
+
+<!-- ── Контекстное меню ───────────────────────────────────────────────────── -->
+<div id="ctx">
+  <div class="ctx-item" onclick="ctxAct('row-above')">Вставить строку выше</div>
+  <div class="ctx-item" onclick="ctxAct('row-below')">Вставить строку ниже</div>
+  <div class="ctx-item danger" onclick="ctxAct('row-del')">Удалить строку</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-item" onclick="ctxAct('col-left')">Вставить колонку слева</div>
+  <div class="ctx-item" onclick="ctxAct('col-right')">Вставить колонку справа</div>
+  <div class="ctx-item danger" onclick="ctxAct('col-del')">Удалить колонку</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-item" onclick="ctxAct('row-fmt')">Применить формат к строке</div>
+  <div class="ctx-item" onclick="ctxAct('row-clear')">Очистить строку</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-item" onclick="ctxAct('insert-block')">Вставить блок...</div>
+</div>
+
+<!-- Drag overlay -->
+<div id="ov"></div>
+
+<!-- Statusbar -->
 <div class="sb">
   <span>Строка: <b id="sb-r">1</b></span>
   <span>Блок: <b id="sb-b">—</b></span>
   <span>Тип: <b id="sb-t">—</b></span>
-  <span style="margin-left:auto;color:#555;">Enter=строка &nbsp; Alt+↑↓=перем. &nbsp; Ctrl+B/I=форм. &nbsp; Drag=ресайз</span>
+  <span>История: <b id="sb-h">0</b></span>
+  <span style="margin-left:auto;color:#555">Ctrl+Z/Y — undo/redo &nbsp; Ctrl+B/I — форм. &nbsp; ПКМ — меню &nbsp; Drag — ресайз</span>
 </div>
 
-<!-- Overlay для drag resize -->
-<div id="drag-overlay"></div>
-
 <script>
+'use strict';
 // ── Модель ────────────────────────────────────────────────────────────────────
-// cell = { v, bold, italic, bg, fc, border }
+// cell = { v, bold, italic, fontSize, align, bg, fc, border }
 // row  = { marker, height, cells[] }
 
-let rows     = [];
-let colCount = 4;
-let colWidths= [];
-let selRow   = 0;
-let focCell  = { ri: 0, ci: -1 };
+let rows = [], colCount = 4, colWidths = [];
+let selRow = 0, focCell = { ri: 0, ci: -1 };
+const DEF_W = 150, DEF_H = 24;
 
-const DEF_COL_W = 150;
-const DEF_ROW_H = 24;
-
-function mkCell(v='', bold=false, italic=false, bg='', fc='', border='') {
-  return { v, bold, italic, bg, fc, border };
+function mkCell(v='',bold=false,italic=false,fontSize=0,align='',bg='',fc='',border='') {
+  return { v, bold, italic, fontSize, align, bg, fc, border };
 }
-function mkRow(marker, cells, height=DEF_ROW_H) {
-  return { marker, height, cells };
+function mkRow(marker, cells, height=DEF_H) { return { marker, height, cells }; }
+function emptyRow() { return Array.from({length:colCount}, () => mkCell()); }
+
+// ── Undo / Redo ───────────────────────────────────────────────────────────────
+const HIST_MAX = 60;
+let history = [], histIdx = -1, inputTimer = null;
+
+function snapshot() {
+  const s = JSON.stringify({ rows, colCount, colWidths });
+  if (histIdx >= 0 && history[histIdx] === s) return;
+  history = history.slice(0, histIdx + 1);
+  history.push(s);
+  if (history.length > HIST_MAX) history.shift();
+  histIdx = history.length - 1;
+  updateUndoBtn();
+}
+function snapshotDeferred() {
+  clearTimeout(inputTimer);
+  inputTimer = setTimeout(snapshot, 400);
+}
+function undo() {
+  if (histIdx <= 0) return;
+  histIdx--;
+  restoreState(history[histIdx]);
+}
+function redo() {
+  if (histIdx >= history.length - 1) return;
+  histIdx++;
+  restoreState(history[histIdx]);
+}
+function restoreState(s) {
+  const d = JSON.parse(s);
+  rows = d.rows; colCount = d.colCount; colWidths = d.colWidths;
+  render(false);
+  updateUndoBtn();
+}
+function updateUndoBtn() {
+  document.getElementById('btn-undo').disabled = histIdx <= 0;
+  document.getElementById('btn-redo').disabled = histIdx >= history.length - 1;
+  document.getElementById('sb-h').textContent = histIdx + '/' + (history.length - 1);
 }
 
-// ── Шаблон по умолчанию ───────────────────────────────────────────────────────
+// ── Инициализация ─────────────────────────────────────────────────────────────
 function initDefault() {
   colCount = 4;
-  colWidths = [DEF_COL_W, DEF_COL_W, 100, 120];
+  colWidths = [DEF_W, DEF_W, 90, 110];
   rows = [
     mkRow('{title}', [
-      mkCell('Отчёт за период: {$period}', true, false, '#dce6f1', '', 'outer'),
-      mkCell('', false,false,'#dce6f1','','outer'),
-      mkCell('', false,false,'#dce6f1','','outer'),
-      mkCell('', false,false,'#dce6f1','','outer'),
+      mkCell('Отчёт за период: {$period}', true,false,0,'','#dce6f1','','outer'),
+      mkCell('',false,false,0,'','#dce6f1','','outer'),
+      mkCell('',false,false,0,'','#dce6f1','','outer'),
+      mkCell('',false,false,0,'','#dce6f1','','outer'),
     ], 28),
-    mkRow('{/}',  emptyRow()),
-    mkRow('',     emptyRow()),
+    mkRow('{/}', emptyRow()),
+    mkRow('',    emptyRow()),
     mkRow('{colhdr}', [
-      mkCell('№',            true,false,'#ededed','','all'),
-      mkCell('Наименование', true,false,'#ededed','','all'),
-      mkCell('Кол-во',       true,false,'#ededed','','all'),
-      mkCell('Сумма',        true,false,'#ededed','','all'),
+      mkCell('№',            true,false,0,'center','#ededed','','all'),
+      mkCell('Наименование', true,false,0,'','#ededed','','all'),
+      mkCell('Кол-во',       true,false,0,'center','#ededed','','all'),
+      mkCell('Сумма',        true,false,0,'right','#ededed','','all'),
     ]),
-    mkRow('{/}',  emptyRow()),
+    mkRow('{/}', emptyRow()),
     mkRow('{item}', [
-      mkCell('{$__rownum__}', false,false,'','','all'),
-      mkCell('{$name}',       false,false,'','','all'),
-      mkCell('{$qty:SUM(2),f2,z}',    false,false,'','','all'),
-      mkCell('{$amount:SUM(2),f2,z}', false,false,'','','all'),
+      mkCell('{$__rownum__}', false,false,0,'center','','','all'),
+      mkCell('{$name}',       false,false,0,'','','','all'),
+      mkCell('{$qty:SUM(2),f2,z}',    false,false,0,'right','','','all'),
+      mkCell('{$amount:SUM(2),f2,z}', false,false,0,'right','','','all'),
     ]),
-    mkRow('{/}',  emptyRow()),
-    mkRow('',     emptyRow()),
+    mkRow('{/}', emptyRow()),
+    mkRow('', emptyRow()),
     mkRow('{footer}', [
-      mkCell('Итого:',                true,false,'#e2efda','','outer'),
-      mkCell('',                      false,false,'#e2efda','','outer'),
-      mkCell('{$SUM($qty,1):f2}',     true,false,'#e2efda','','outer'),
-      mkCell('{$SUM($amount,1):f2}',  true,false,'#e2efda','','outer'),
+      mkCell('Итого:',               true,false,0,'','#e2efda','','outer'),
+      mkCell('',                     false,false,0,'','#e2efda','','outer'),
+      mkCell('{$SUM($qty,1):f2}',    true,false,0,'right','#e2efda','','outer'),
+      mkCell('{$SUM($amount,1):f2}', true,false,0,'right','#e2efda','','outer'),
     ]),
-    mkRow('{/}',  emptyRow()),
-    mkRow('',     emptyRow()),
+    mkRow('{/}', emptyRow()),
+    mkRow('', emptyRow()),
     mkRow('{total}', [
-      mkCell('ВСЕГО:',                true,false,'#fff2cc','','outer'),
-      mkCell('',                      false,false,'#fff2cc','','outer'),
-      mkCell('{$SUM($qty,2):f2}',     true,false,'#fff2cc','','outer'),
-      mkCell('{$SUM($amount,2):f2}',  true,false,'#fff2cc','','outer'),
+      mkCell('ВСЕГО:',               true,false,0,'','#fff2cc','','outer'),
+      mkCell('',                     false,false,0,'','#fff2cc','','outer'),
+      mkCell('{$SUM($qty,2):f2}',    true,false,0,'right','#fff2cc','','outer'),
+      mkCell('{$SUM($amount,2):f2}', true,false,0,'right','#fff2cc','','outer'),
     ], 26),
-    mkRow('{/}',  emptyRow()),
+    mkRow('{/}', emptyRow()),
   ];
 }
 
-function emptyRow() { return Array.from({length:colCount}, () => mkCell()); }
-
-// ── Состояния строк ───────────────────────────────────────────────────────────
+// ── Состояния блоков ──────────────────────────────────────────────────────────
 function computeStates() {
   let cur = null, bi = -1;
   return rows.map(row => {
     const m = (row.marker||'').trim();
-    if (m === '{/}') { const p=cur,pi=bi; cur=null; return {type:'end',  blockName:p,  blockIdx:pi}; }
+    if (m === '{/}') { const p=cur,pi=bi; cur=null; return {type:'end',blockName:p,blockIdx:pi}; }
     const mt = m.match(/^\{([a-zA-Z_]\w*)\}$/);
-    if (mt) { bi=(bi+1)%7; cur=mt[1]; return {type:'start',  blockName:cur,blockIdx:bi}; }
-    if (cur)  return {type:'content', blockName:cur, blockIdx:bi};
-    return     {type:'outside',blockName:null,blockIdx:-1};
+    if (mt) { bi=(bi+1)%7; cur=mt[1]; return {type:'start',blockName:cur,blockIdx:bi}; }
+    if (cur) return {type:'content',blockName:cur,blockIdx:bi};
+    return {type:'outside',blockName:null,blockIdx:-1};
   });
 }
 
@@ -358,10 +478,11 @@ function render(restoreFocus) {
 
 function renderHeaders() {
   const tr = document.getElementById('th-row');
-  let h = '<th class="th-n"></th><th class="th-a">Маркер блока<div class="col-rh" onmousedown="startColResize(event,-1)"></div></th>';
+  let h = '<th class="th-n"></th>';
+  h += '<th class="th-a">Маркер блока<div class="col-rh" onmousedown="startColR(event,-1)"></div></th>';
   for (let ci=0; ci<colCount; ci++) {
     h += `<th style="width:${colWidths[ci]}px">${String.fromCharCode(66+ci)
-      }<div class="col-rh" onmousedown="startColResize(event,${ci})"></div></th>`;
+      }<div class="col-rh" onmousedown="startColR(event,${ci})"></div></th>`;
   }
   tr.innerHTML = h;
 }
@@ -374,26 +495,22 @@ function renderBody(states) {
     const sel = ri === selRow ? 'sel' : '';
     const bc  = st.blockIdx >= 0 ? `bc-${st.blockIdx}` : '';
     h += `<tr class="${sel} ${bc}" data-ri="${ri}" style="height:${row.height}px">`;
-    h += `<td class="col-n" data-ri="${ri}">
-      ${ri+1}
-      <div class="row-rh" onmousedown="startRowResize(event,${ri})"></div>
+    h += `<td class="col-n" data-ri="${ri}">${ri+1}<div class="row-rh" onmousedown="startRowR(event,${ri})"></div></td>`;
+    // Маркер
+    const mfoc = focCell.ri===ri && focCell.ci===-1;
+    h += `<td class="col-a${mfoc?' cfocus':''}">
+      <input class="ci ci-marker" value="${esc(row.marker)}" placeholder="{name}/{/}"
+        data-ri="${ri}" data-ci="-1" oninput="onInput(this)" onfocus="onFocus(${ri},-1)">
     </td>`;
-    // Маркерная колонка
-    h += `<td class="col-a${focCell.ri===ri&&focCell.ci===-1?' cell-focused':''}">
-      <input class="ci ci-marker" value="${esc(row.marker)}"
-        data-ri="${ri}" data-ci="-1"
-        oninput="onInput(this)" onfocus="onFocus(${ri},-1)">
-    </td>`;
-    // Контент
+    // Ячейки
     for (let ci=0; ci<colCount; ci++) {
       const c = row.cells[ci] || mkCell();
-      const focused = focCell.ri===ri && focCell.ci===ci;
-      const tdst = cellTdStyle(c);
-      const inst = cellInStyle(c);
-      h += `<td style="${tdst};width:${colWidths[ci]}px" class="${focused?'cell-focused':''}">
+      const cfoc = focCell.ri===ri && focCell.ci===ci;
+      const tdst = tdStyle(c);
+      const inst = inStyle(c);
+      h += `<td style="${tdst};width:${colWidths[ci]}px" class="${cfoc?'cfocus':''}">
         <input class="ci" style="${inst}" value="${esc(c.v)}"
-          placeholder="" data-ri="${ri}" data-ci="${ci}"
-          oninput="onInput(this)" onfocus="onFocus(${ri},${ci})">
+          data-ri="${ri}" data-ci="${ci}" oninput="onInput(this)" onfocus="onFocus(${ri},${ci})">
       </td>`;
     }
     h += '</tr>';
@@ -401,34 +518,33 @@ function renderBody(states) {
   tbody.innerHTML = h;
 }
 
-function cellTdStyle(c) {
+function tdStyle(c) {
   let s = '';
   if (c.bg) s += `background-color:${c.bg};`;
-  const brd = borderCSS(c.border);
-  if (brd) s += brd;
+  s += borderCSS(c.border);
+  if (c.align) s += `text-align:${c.align};`;
   return s;
 }
-function cellInStyle(c) {
+function inStyle(c) {
   let s = '';
-  if (c.bold)   s += 'font-weight:bold;';
-  if (c.italic) s += 'font-style:italic;';
-  if (c.fc)     s += `color:${c.fc};`;
+  if (c.bold)     s += 'font-weight:bold;';
+  if (c.italic)   s += 'font-style:italic;';
+  if (c.fontSize) s += `font-size:${c.fontSize}px;`;
+  if (c.fc)       s += `color:${c.fc};`;
   return s;
 }
 function borderCSS(b) {
   const t = '1px solid #999;';
-  if (b==='all')       return `border:${t}`;
-  if (b==='outer')     return `border:${t}`;
-  if (b==='bottom')    return `border-bottom:${t}`;
-  if (b==='topbottom') return `border-top:${t}border-bottom:${t}`;
+  if (b==='all'||b==='outer') return `border:${t}`;
+  if (b==='bottom')           return `border-bottom:${t}`;
+  if (b==='topbottom')        return `border-top:${t}border-bottom:${t}`;
   return '';
 }
-
 function esc(s) {
   return (s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
 
-// ── Ввод ──────────────────────────────────────────────────────────────────────
+// ── Ввод / фокус ──────────────────────────────────────────────────────────────
 function onInput(el) {
   const ri=+el.dataset.ri, ci=+el.dataset.ci;
   if (ci===-1) {
@@ -440,16 +556,17 @@ function onInput(el) {
   } else {
     (rows[ri].cells[ci] = rows[ri].cells[ci]||mkCell()).v = el.value;
   }
+  snapshotDeferred();
 }
 
 function onFocus(ri, ci) {
   selRow = ri; focCell = {ri,ci};
   document.querySelectorAll('#tb-body tr.sel').forEach(t=>t.classList.remove('sel'));
-  document.querySelectorAll('#tb-body td.cell-focused').forEach(t=>t.classList.remove('cell-focused'));
+  document.querySelectorAll('#tb-body td.cfocus').forEach(t=>t.classList.remove('cfocus'));
   const tr = document.querySelector(`#tb-body tr[data-ri="${ri}"]`);
   if (tr) tr.classList.add('sel');
   const inp = document.querySelector(`input[data-ri="${ri}"][data-ci="${ci}"]`);
-  if (inp && inp.closest('td')) inp.closest('td').classList.add('cell-focused');
+  if (inp?.closest('td')) inp.closest('td').classList.add('cfocus');
   updateSB(computeStates());
   syncFmtBar();
 }
@@ -459,270 +576,386 @@ function doRestoreFocus() {
   if (el) { el.focus(); el.selectionStart = el.selectionEnd = el.value.length; }
 }
 
-// ── Статусбар ─────────────────────────────────────────────────────────────────
 function updateSB(states) {
   const st = states[selRow]||{};
   document.getElementById('sb-r').textContent = selRow+1;
   document.getElementById('sb-b').textContent = st.blockName||'—';
-  const typeNames = {start:'начало',end:'конец',content:'данные',outside:'вне блока'};
-  document.getElementById('sb-t').textContent = typeNames[st.type]||'—';
+  const tn = {start:'начало',end:'конец',content:'данные',outside:'вне блока'};
+  document.getElementById('sb-t').textContent = tn[st.type]||'—';
 }
 
 // ── Форматирование ────────────────────────────────────────────────────────────
 function curCell() {
-  const {ri,ci} = focCell;
+  const {ri,ci}=focCell;
   if (ci<0||!rows[ri]) return null;
-  if (!rows[ri].cells[ci]) rows[ri].cells[ci] = mkCell();
+  if (!rows[ri].cells[ci]) rows[ri].cells[ci]=mkCell();
   return rows[ri].cells[ci];
 }
-function fmtBold()   { const c=curCell(); if(!c)return; c.bold  =!c.bold;   render(true); }
-function fmtItalic() { const c=curCell(); if(!c)return; c.italic=!c.italic; render(true); }
+function fmtMut(fn) { const c=curCell(); if(!c)return; fn(c); snapshot(); render(true); }
+
+function fmtBold()   { fmtMut(c=>c.bold   =!c.bold); }
+function fmtItalic() { fmtMut(c=>c.italic =!c.italic); }
+function fmtSize(v)  { fmtMut(c=>c.fontSize=v?+v:0); }
+function fmtAlign(a) { fmtMut(c=>c.align  = c.align===a?'':a); }
 function fmtBg(el,v) {
-  const c=curCell(); if(!c)return; c.bg=v;
-  document.querySelectorAll('#cpal .csw').forEach(s=>s.classList.remove('active'));
-  el.classList.add('active'); render(true);
+  fmtMut(c=>c.bg=v);
+  document.querySelectorAll('#cpal .csw').forEach(s=>s.classList.toggle('active',s.dataset.c===v));
 }
 function fmtFc(el,v) {
-  const c=curCell(); if(!c)return; c.fc=v;
-  document.querySelectorAll('#fcpal .csw').forEach(s=>s.classList.remove('active'));
-  el.classList.add('active'); render(true);
+  fmtMut(c=>c.fc=v);
+  document.querySelectorAll('#fcpal .csw').forEach(s=>s.classList.toggle('active',s.dataset.c===v));
 }
 function fmtBrd(el,v) {
-  const c=curCell(); if(!c)return; c.border=v;
+  fmtMut(c=>c.border=v);
   document.querySelectorAll('.brd-btn').forEach(b=>b.classList.remove('active'));
-  el.classList.add('active'); render(true);
+  el.classList.add('active');
 }
 function applyRowFmt() {
-  const {ri} = focCell;
-  if (!rows[ri]) return;
-  const src = curCell()||mkCell();
-  rows[ri].cells.forEach(c => { c.bold=src.bold; c.italic=src.italic; c.bg=src.bg; c.fc=src.fc; c.border=src.border; });
-  render(true);
+  const {ri}=focCell; if(!rows[ri])return;
+  const src=curCell()||mkCell();
+  rows[ri].cells.forEach(c=>{c.bold=src.bold;c.italic=src.italic;c.fontSize=src.fontSize;
+    c.align=src.align;c.bg=src.bg;c.fc=src.fc;c.border=src.border;});
+  snapshot(); render(true);
 }
-function toggleFcPal() {
-  const p=document.getElementById('fcpal'), l=document.getElementById('lbl-fc');
-  const show = p.style.display==='none'||!p.style.display;
-  p.style.display = show ? 'flex' : 'none';
-  l.style.display = show ? 'inline' : 'none';
-}
+
 function syncFmtBar() {
   const c=curCell()||mkCell();
-  document.getElementById('btn-b').classList.toggle('active', c.bold);
-  document.getElementById('btn-i').classList.toggle('active', c.italic);
+  document.getElementById('btn-b').classList.toggle('active',c.bold);
+  document.getElementById('btn-i').classList.toggle('active',c.italic);
+  const sz=document.getElementById('sel-sz');
+  sz.value = c.fontSize?String(c.fontSize):'';
   document.querySelectorAll('#cpal .csw').forEach(s=>s.classList.toggle('active',s.dataset.c===c.bg));
   document.querySelectorAll('#fcpal .csw').forEach(s=>s.classList.toggle('active',s.dataset.c===c.fc));
+  ['al-l','al-c','al-r'].forEach(id=>{
+    const m={'al-l':'left','al-c':'center','al-r':'right'};
+    document.getElementById(id).classList.toggle('active',c.align===m[id]);
+  });
   const bmap={'':'brd-none','all':'brd-all','outer':'brd-outer','bottom':'brd-bot','topbottom':'brd-tb'};
   document.querySelectorAll('.brd-btn').forEach(b=>b.classList.remove('active'));
-  const bid = bmap[c.border||'']||'brd-none';
-  const bel = document.getElementById(bid);
-  if (bel) bel.classList.add('active');
+  const bid=bmap[c.border||']']||'brd-none';
+  const bel=document.getElementById(bmap[c.border||'']||'brd-none');
+  if(bel) bel.classList.add('active');
 }
 
 // ── Строки / колонки ──────────────────────────────────────────────────────────
-function addRowBelow() {
-  const ri=selRow+1;
+function addRowBelow(ri) {
+  ri = ri ?? selRow;
+  rows.splice(ri+1,0,mkRow('',emptyRow()));
+  selRow=ri+1; focCell={ri:selRow,ci:-1}; snapshot(); render(true);
+}
+function addRowAbove(ri) {
+  ri = ri ?? selRow;
   rows.splice(ri,0,mkRow('',emptyRow()));
-  selRow=ri; focCell={ri,ci:-1}; render(true);
+  selRow=ri; focCell={ri:selRow,ci:-1}; snapshot(); render(true);
 }
-function deleteSelectedRow() {
-  if (rows.length<=1) return;
-  rows.splice(selRow,1);
-  if (selRow>=rows.length) selRow=rows.length-1;
-  focCell={ri:selRow,ci:-1}; render(true);
+function deleteSelectedRow(ri) {
+  ri = ri ?? selRow;
+  if(rows.length<=1)return;
+  rows.splice(ri,1);
+  if(selRow>=rows.length) selRow=rows.length-1;
+  focCell={ri:selRow,ci:-1}; snapshot(); render(true);
 }
-function moveRowUp()   { if(selRow<=0)return; [rows[selRow],rows[selRow-1]]=[rows[selRow-1],rows[selRow]]; selRow--; focCell.ri=selRow; render(true); }
-function moveRowDown() { if(selRow>=rows.length-1)return; [rows[selRow],rows[selRow+1]]=[rows[selRow+1],rows[selRow]]; selRow++; focCell.ri=selRow; render(true); }
-function addCol()    { colCount++; colWidths.push(DEF_COL_W); rows.forEach(r=>r.cells.push(mkCell())); render(false); }
-function deleteCol() { if(colCount<=1)return; colCount--; colWidths.pop(); rows.forEach(r=>r.cells.splice(colCount,1)); render(false); }
-function insertBlockTpl() {
-  const name=prompt('Имя блока:','myblock');
+function moveRowUp()   { if(selRow<=0)return; [rows[selRow],rows[selRow-1]]=[rows[selRow-1],rows[selRow]]; selRow--; focCell.ri=selRow; snapshot(); render(true); }
+function moveRowDown() { if(selRow>=rows.length-1)return; [rows[selRow],rows[selRow+1]]=[rows[selRow+1],rows[selRow]]; selRow++; focCell.ri=selRow; snapshot(); render(true); }
+
+function addCol(afterCi) {
+  afterCi = afterCi ?? colCount - 1;
+  colCount++;
+  colWidths.splice(afterCi+1,0,DEF_W);
+  rows.forEach(r=>r.cells.splice(afterCi+1,0,mkCell()));
+  snapshot(); render(false);
+}
+function addColLeft(ci) {
+  ci = ci ?? 0;
+  colCount++;
+  colWidths.splice(ci,0,DEF_W);
+  rows.forEach(r=>r.cells.splice(ci,0,mkCell()));
+  snapshot(); render(false);
+}
+function deleteCol(ci) {
+  if(colCount<=1)return;
+  ci = ci ?? colCount-1;
+  colCount--;
+  colWidths.splice(ci,1);
+  rows.forEach(r=>r.cells.splice(ci,1));
+  snapshot(); render(false);
+}
+
+function clearRow(ri) {
+  ri = ri ?? selRow;
+  rows[ri].cells = emptyRow();
+  snapshot(); render(true);
+}
+
+function insertBlockTpl(ri) {
+  ri = ri ?? selRow;
+  const name=prompt('Имя блока (латиница):','myblock');
   if(!name||!/^[a-zA-Z_]\w*$/.test(name)) return;
-  const ri=selRow+1;
-  rows.splice(ri,0,
+  rows.splice(ri+1,0,
     mkRow(`{${name}}`,emptyRow()),
     mkRow('',emptyRow()),
     mkRow('{/}',emptyRow()),
     mkRow('',emptyRow())
   );
-  selRow=ri+1; focCell={ri:ri+1,ci:0}; render(true);
+  selRow=ri+2; focCell={ri:selRow,ci:0}; snapshot(); render(true);
 }
 
-// ── Resize колонок ────────────────────────────────────────────────────────────
-let rszCol={active:false,ci:-1,startX:0,startW:0};
+// ── Контекстное меню ──────────────────────────────────────────────────────────
+let ctxRi = 0, ctxCi = -1;
+const ctxEl = document.getElementById('ctx');
 
-function startColResize(e, ci) {
-  e.preventDefault(); e.stopPropagation();
-  const ov=document.getElementById('drag-overlay');
-  ov.style.display='block'; ov.className='col-resize';
-  const w = ci===-1 ? 160 : (colWidths[ci]||DEF_COL_W);
-  rszCol = {active:true, ci, startX:e.clientX, startW:w};
-  e.target.classList.add('dragging');
+document.getElementById('tpl').addEventListener('contextmenu', e => {
+  e.preventDefault();
+  const inp = e.target.closest('input[data-ri]');
+  if (!inp) return;
+  ctxRi = +inp.dataset.ri;
+  ctxCi = +inp.dataset.ci;
+  selRow = ctxRi; focCell = {ri:ctxRi, ci:ctxCi};
+  ctxEl.style.display = 'block';
+  ctxEl.style.left = Math.min(e.clientX, window.innerWidth-200)+'px';
+  ctxEl.style.top  = Math.min(e.clientY, window.innerHeight-220)+'px';
+});
+
+document.addEventListener('click', () => ctxEl.style.display='none');
+document.addEventListener('keydown', e => { if(e.key==='Escape') ctxEl.style.display='none'; });
+
+function ctxAct(act) {
+  ctxEl.style.display='none';
+  if(act==='row-above')  addRowAbove(ctxRi);
+  if(act==='row-below')  addRowBelow(ctxRi);
+  if(act==='row-del')    deleteSelectedRow(ctxRi);
+  if(act==='col-left')   addColLeft(ctxCi<0?0:ctxCi);
+  if(act==='col-right')  addCol(ctxCi<0?colCount-1:ctxCi);
+  if(act==='col-del')    deleteCol(ctxCi<0?0:ctxCi);
+  if(act==='row-fmt')    applyRowFmt();
+  if(act==='row-clear')  clearRow(ctxRi);
+  if(act==='insert-block') insertBlockTpl(ctxRi);
 }
 
-document.getElementById('drag-overlay').addEventListener('mousemove', e => {
-  if (!rszCol.active) return;
-  const dx = e.clientX - rszCol.startX;
-  const nw = Math.max(40, rszCol.startW + dx);
-  if (rszCol.ci === -1) {
-    document.querySelector('#tpl thead th.th-a').style.width = nw+'px';
-    document.querySelectorAll('#tb-body td.col-a').forEach(td=>td.style.width=nw+'px');
-  } else {
-    colWidths[rszCol.ci] = nw;
-    document.querySelectorAll(`#tpl thead th`)[rszCol.ci+2].style.width = nw+'px';
-    document.querySelectorAll(`#tb-body td:nth-child(${rszCol.ci+3})`).forEach(td=>td.style.width=nw+'px');
-  }
-});
-document.getElementById('drag-overlay').addEventListener('mouseup', e => {
-  rszCol.active=false;
-  document.getElementById('drag-overlay').style.display='none';
-  document.querySelectorAll('.col-rh.dragging').forEach(h=>h.classList.remove('dragging'));
-});
-
-// ── Resize строк ──────────────────────────────────────────────────────────────
-let rszRow={active:false,ri:-1,startY:0,startH:0};
-
-function startRowResize(e,ri) {
-  e.preventDefault(); e.stopPropagation();
-  const ov=document.getElementById('drag-overlay');
-  ov.style.display='block'; ov.className='row-resize';
-  rszRow={active:true,ri,startY:e.clientY,startH:rows[ri].height};
-  e.target.classList.add('dragging');
+// ── Превью с данными ──────────────────────────────────────────────────────────
+function togglePreview() {
+  const p=document.getElementById('pvpanel');
+  p.style.display = p.style.display==='block'?'none':'block';
+  if(p.style.display==='block') p.scrollIntoView({behavior:'smooth'});
+}
+function toggleHtml() {
+  const p=document.getElementById('html-panel');
+  if(p.style.display==='block'){p.style.display='none';return;}
+  document.getElementById('html-code').textContent=generateHtml();
+  p.style.display='block'; p.scrollIntoView({behavior:'smooth'});
 }
 
-document.getElementById('drag-overlay').addEventListener('mousemove', e => {
-  if (!rszRow.active) return;
-  const dy = e.clientY - rszRow.startY;
-  const nh = Math.max(18, rszRow.startH + dy);
-  rows[rszRow.ri].height = nh;
-  const tr = document.querySelector(`#tb-body tr[data-ri="${rszRow.ri}"]`);
-  if (tr) tr.style.height = nh+'px';
-});
-document.getElementById('drag-overlay').addEventListener('mouseup', () => {
-  rszRow.active=false;
-  document.getElementById('drag-overlay').style.display='none';
-  document.querySelectorAll('.row-rh.dragging').forEach(h=>h.classList.remove('dragging'));
-});
+function runPreview() {
+  let data;
+  try { data = JSON.parse(document.getElementById('pv-json').value); }
+  catch(e) { alert('Ошибка JSON: '+e.message); return; }
 
-// ── Загрузка файла ────────────────────────────────────────────────────────────
-function openFile(input) {
-  const file = input.files[0]; if (!file) return;
-  const reader = new FileReader();
-  reader.onload = e => parseHtmlTpl(e.target.result);
-  reader.readAsText(file, 'UTF-8');
-  input.value = '';
-}
+  const states = computeStates();
+  let out = '<table style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:12px">';
+  let curBlock = null;
 
-function parseHtmlTpl(html) {
-  const doc = new DOMParser().parseFromString(html, 'text/html');
-  const trs = doc.querySelectorAll('tr');
-  if (!trs.length) { alert('Строки <tr> не найдены'); return; }
+  rows.forEach((row, ri) => {
+    const st = states[ri];
+    if (st.type==='end')   { curBlock=null; return; }
+    if (st.type==='start') { curBlock=st.blockName; return; }
+    if (st.type==='outside') return;
 
-  rows = []; let maxCols = 0;
-  trs.forEach(tr => {
-    const tds = tr.querySelectorAll('td,th');
-    if (!tds.length) return;
-    const marker = tds[0].textContent.trim();
-    const cells = [];
-    for (let i=1; i<tds.length; i++) {
-      const td = tds[i];
-      const st = td.getAttribute('style')||'';
-      cells.push(mkCell(
-        td.textContent,
-        /font-weight\s*:\s*bold/i.test(st) || !!td.querySelector('b,strong'),
-        /font-style\s*:\s*italic/i.test(st)|| !!td.querySelector('i,em'),
-        extractStyle(st,'background(?:-color)?'),
-        extractStyle(st,'color(?!.*background)'),
-        extractBorder(st)
-      ));
-    }
-    maxCols = Math.max(maxCols, cells.length);
-    rows.push(mkRow(marker, cells));
+    // Блок найден — получить данные
+    const blockData = data[curBlock];
+    if (blockData === undefined) return;
+
+    const dataArr = Array.isArray(blockData) ? blockData : [blockData];
+    dataArr.forEach(rowData => {
+      out += '<tr>';
+      row.cells.forEach(c => {
+        const val = substitute(c.v, rowData);
+        const style = buildOutStyle(c);
+        out += `<td style="${style}">${val}</td>`;
+      });
+      out += '</tr>';
+    });
   });
 
-  if (!rows.length) { alert('Шаблон не распознан'); return; }
-  colCount = maxCols || 4;
-  colWidths = Array.from({length:colCount}, () => DEF_COL_W);
-  rows.forEach(r => { while(r.cells.length<colCount) r.cells.push(mkCell()); });
-  render(false);
+  out += '</table>';
+  document.getElementById('pv-out').innerHTML = out;
 }
 
-function extractStyle(st, prop) {
-  const m = st.match(new RegExp(prop+'\\s*:\\s*([^;]+)', 'i'));
-  return m ? m[1].trim() : '';
+function substitute(tpl, data) {
+  return (tpl||'').replace(/\{([^}]+)\}/g, (match, expr) => {
+    const clean = expr.replace(/^\$/, '').split(':')[0].replace(/^__(.+)__$/, '$1');
+    return data[clean] !== undefined ? String(data[clean]) : match;
+  });
 }
-function extractBorder(st) {
-  if (/border\s*:/i.test(st)&&!/border-(top|bottom|left|right)/i.test(st)) return 'all';
-  if (/border-top.*border-bottom|border-bottom.*border-top/i.test(st)) return 'topbottom';
-  if (/border-bottom/i.test(st)) return 'bottom';
-  return '';
+
+function buildOutStyle(c) {
+  let s = '';
+  if (c.bold)     s += 'font-weight:bold;';
+  if (c.italic)   s += 'font-style:italic;';
+  if (c.fontSize) s += `font-size:${c.fontSize}px;`;
+  if (c.align)    s += `text-align:${c.align};`;
+  if (c.bg)       s += `background-color:${c.bg};`;
+  if (c.fc)       s += `color:${c.fc};`;
+  s += borderCSS(c.border);
+  s += 'padding:3px 7px;';
+  return s;
 }
 
 // ── Генерация HTML ────────────────────────────────────────────────────────────
 function buildTdAttr(c) {
   let s = '';
-  if (c.bold)   s += 'font-weight:bold;';
-  if (c.italic) s += 'font-style:italic;';
-  if (c.bg)     s += `background-color:${c.bg};`;
-  if (c.fc)     s += `color:${c.fc};`;
-  const brd = borderCSS(c.border);
-  if (brd) s += brd;
+  if (c.bold)     s += 'font-weight:bold;';
+  if (c.italic)   s += 'font-style:italic;';
+  if (c.fontSize) s += `font-size:${c.fontSize}px;`;
+  if (c.align)    s += `text-align:${c.align};`;
+  if (c.bg)       s += `background-color:${c.bg};`;
+  if (c.fc)       s += `color:${c.fc};`;
+  s += borderCSS(c.border);
   return s ? ` style="${s}"` : '';
 }
 function hesc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
 function generateHtml() {
-  let out = '<table>\n';
-  rows.forEach(row => {
-    out += '  <tr>';
-    out += `<td>${hesc(row.marker)}</td>`;
-    for (let ci=0; ci<colCount; ci++) {
-      const c = row.cells[ci]||mkCell();
-      out += `<td${buildTdAttr(c)}>${hesc(c.v)}</td>`;
+  let out='<table>\n';
+  rows.forEach(row=>{
+    out+='  <tr>';
+    out+=`<td>${hesc(row.marker)}</td>`;
+    for(let ci=0;ci<colCount;ci++){
+      const c=row.cells[ci]||mkCell();
+      out+=`<td${buildTdAttr(c)}>${hesc(c.v)}</td>`;
     }
-    out += '</tr>\n';
+    out+='</tr>\n';
   });
-  out += '</table>\n';
-  return out;
+  return out+'</table>\n';
 }
 
 function saveHtml() {
-  const blob = new Blob(['<!-- PForm2 template -->\n'+generateHtml()], {type:'text/html;charset=utf-8'});
-  const a = document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='template.html'; a.click();
+  const blob=new Blob(['<!-- PForm2 template -->\n'+generateHtml()],{type:'text/html;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='template.html'; a.click();
 }
 function copyHtml() {
   navigator.clipboard.writeText(generateHtml()).then(()=>{
-    const btn=event.target; const t=btn.textContent;
-    btn.textContent='✓ Скопировано'; setTimeout(()=>btn.textContent=t,1500);
+    const btn=event.target,t=btn.textContent;
+    btn.textContent='✓'; setTimeout(()=>btn.textContent=t,1500);
   });
 }
-function togglePreview() {
-  const p=document.getElementById('pvpanel');
-  if (p.style.display==='block') { p.style.display='none'; return; }
-  document.getElementById('pvcode').textContent = generateHtml();
-  p.style.display='block'; p.scrollIntoView({behavior:'smooth'});
+
+// ── Открытие файла ────────────────────────────────────────────────────────────
+function openFile(input) {
+  const file=input.files[0]; if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>parseTpl(e.target.result);
+  reader.readAsText(file,'UTF-8');
+  input.value='';
+}
+function parseTpl(html) {
+  const doc=new DOMParser().parseFromString(html,'text/html');
+  const trs=doc.querySelectorAll('tr');
+  if(!trs.length){alert('Строки не найдены');return;}
+  rows=[]; let maxC=0;
+  trs.forEach(tr=>{
+    const tds=tr.querySelectorAll('td,th');
+    if(!tds.length)return;
+    const marker=tds[0].textContent.trim();
+    const cells=[];
+    for(let i=1;i<tds.length;i++){
+      const td=tds[i], st=td.getAttribute('style')||'';
+      cells.push(mkCell(
+        td.textContent,
+        /font-weight\s*:\s*bold/i.test(st)||!!td.querySelector('b,strong'),
+        /font-style\s*:\s*italic/i.test(st)||!!td.querySelector('i,em'),
+        parseFloat((st.match(/font-size\s*:\s*([\d.]+)/i)||[])[1])||0,
+        (st.match(/text-align\s*:\s*(\w+)/i)||[])[1]||'',
+        (st.match(/background(?:-color)?\s*:\s*([^;]+)/i)||[])[1]?.trim()||'',
+        (st.match(/(?<!background-)color\s*:\s*([^;]+)/i)||[])[1]?.trim()||'',
+        extractBorder(st)
+      ));
+    }
+    maxC=Math.max(maxC,cells.length);
+    rows.push(mkRow(marker,cells));
+  });
+  if(!rows.length){alert('Шаблон не распознан');return;}
+  colCount=maxC||4;
+  colWidths=Array.from({length:colCount},()=>DEF_W);
+  rows.forEach(r=>{while(r.cells.length<colCount)r.cells.push(mkCell());});
+  snapshot(); render(false);
+}
+function extractBorder(st) {
+  if(/border\s*:[^;]+/i.test(st)&&!/border-(top|bottom|left|right)/i.test(st))return'all';
+  if(/border-top.*border-bottom|border-bottom.*border-top/i.test(st))return'topbottom';
+  if(/border-bottom/i.test(st))return'bottom';
+  return'';
 }
 
+// ── Resize колонок ────────────────────────────────────────────────────────────
+let rC={on:false,ci:-1,x0:0,w0:0};
+const ov=document.getElementById('ov');
+
+function startColR(e,ci) {
+  e.preventDefault(); e.stopPropagation();
+  ov.style.display='block'; ov.className='col-r';
+  rC={on:true,ci,x0:e.clientX,w0:ci===-1?160:colWidths[ci]};
+  e.target.classList.add('drag');
+}
+ov.addEventListener('mousemove',e=>{
+  if(!rC.on)return;
+  const nw=Math.max(40,rC.w0+e.clientX-rC.x0);
+  if(rC.ci===-1){
+    document.querySelector('#tpl thead th.th-a').style.width=nw+'px';
+    document.querySelectorAll('#tb-body td.col-a').forEach(td=>td.style.width=nw+'px');
+  } else {
+    colWidths[rC.ci]=nw;
+    document.querySelectorAll('#tpl thead th')[rC.ci+2].style.width=nw+'px';
+    document.querySelectorAll(`#tb-body td:nth-child(${rC.ci+3})`).forEach(td=>td.style.width=nw+'px');
+  }
+});
+ov.addEventListener('mouseup',()=>{
+  rC.on=false; ov.style.display='none';
+  document.querySelectorAll('.col-rh.drag').forEach(h=>h.classList.remove('drag'));
+});
+
+// ── Resize строк ──────────────────────────────────────────────────────────────
+let rR={on:false,ri:-1,y0:0,h0:0};
+function startRowR(e,ri) {
+  e.preventDefault(); e.stopPropagation();
+  ov.style.display='block'; ov.className='row-r';
+  rR={on:true,ri,y0:e.clientY,h0:rows[ri].height};
+  e.target.classList.add('drag');
+}
+ov.addEventListener('mousemove',e=>{
+  if(!rR.on)return;
+  const nh=Math.max(16,rR.h0+e.clientY-rR.y0);
+  rows[rR.ri].height=nh;
+  const tr=document.querySelector(`#tb-body tr[data-ri="${rR.ri}"]`);
+  if(tr)tr.style.height=nh+'px';
+});
+ov.addEventListener('mouseup',()=>{
+  if(rR.on){rR.on=false;ov.style.display='none';snapshot();}
+  document.querySelectorAll('.row-rh.drag').forEach(h=>h.classList.remove('drag'));
+});
+
 // ── Клавиатура ────────────────────────────────────────────────────────────────
-document.addEventListener('keydown', e => {
-  if (e.target.tagName!=='INPUT') return;
-  if (e.ctrlKey && e.key==='b') { e.preventDefault(); fmtBold(); return; }
-  if (e.ctrlKey && e.key==='i') { e.preventDefault(); fmtItalic(); return; }
-  if (e.key==='Enter'&&!e.shiftKey) { e.preventDefault(); addRowBelow(); return; }
-  if (e.altKey && e.key==='ArrowUp')   { e.preventDefault(); moveRowUp(); return; }
-  if (e.altKey && e.key==='ArrowDown') { e.preventDefault(); moveRowDown(); return; }
-  if (e.altKey && e.key==='Delete')    { e.preventDefault(); deleteSelectedRow(); return; }
-  if (e.key==='Tab') {
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey&&e.key==='z'){e.preventDefault();undo();return;}
+  if(e.ctrlKey&&(e.key==='y'||(e.shiftKey&&e.key==='Z'))){e.preventDefault();redo();return;}
+  if(e.target.tagName!=='INPUT')return;
+  if(e.ctrlKey&&e.key==='b'){e.preventDefault();fmtBold();return;}
+  if(e.ctrlKey&&e.key==='i'){e.preventDefault();fmtItalic();return;}
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();addRowBelow();return;}
+  if(e.altKey&&e.key==='ArrowUp')  {e.preventDefault();moveRowUp();return;}
+  if(e.altKey&&e.key==='ArrowDown'){e.preventDefault();moveRowDown();return;}
+  if(e.altKey&&e.key==='Delete')   {e.preventDefault();deleteSelectedRow();return;}
+  if(e.key==='Tab'){
     e.preventDefault();
-    let {ri,ci}=focCell;
-    if (e.shiftKey) { ci--; if(ci<-1){ci=colCount-1;ri=Math.max(0,ri-1);} }
-    else            { ci++; if(ci>=colCount){ci=-1;ri=Math.min(rows.length-1,ri+1);} }
-    const nxt=document.querySelector(`input[data-ri="${ri}"][data-ci="${ci}"]`);
-    if (nxt) nxt.focus();
+    let{ri,ci}=focCell;
+    if(e.shiftKey){ci--;if(ci<-1){ci=colCount-1;ri=Math.max(0,ri-1);}}
+    else          {ci++;if(ci>=colCount){ci=-1;ri=Math.min(rows.length-1,ri+1);}}
+    document.querySelector(`input[data-ri="${ri}"][data-ci="${ci}"]`)?.focus();
   }
 });
 
 // ── Старт ─────────────────────────────────────────────────────────────────────
 initDefault();
+snapshot();
 render(false);
 </script>
 </body>
