@@ -101,13 +101,14 @@ input[type=color].clr-native {
 /* ── Кнопки рамок ───────────────────────────────────────────────────────────── */
 .brd-row { display: flex; gap: 3px; }
 .brd-btn {
-  width: 26px; height: 24px; border: 1px solid #555; background: #2a2a2a;
+  width: 26px; height: 24px; border: 2px solid #555; background: #2a2a2a;
   cursor: pointer; border-radius: 3px; display: flex; align-items: center; justify-content: center;
   transition: background .1s;
 }
 .brd-btn:hover { background: #3a3a3a; }
-.brd-btn.active { background: #1a4a8a; border-color: #5090df; }
-.brd-btn svg { width: 14px; height: 14px; }
+.brd-btn.active { background: #1a5adf; border-color: #7eb3f7; border-width: 2px; }
+.brd-btn svg { width: 14px; height: 14px; stroke: currentColor; }
+.brd-btn.active svg { stroke: #fff; stroke-width: 1.5; }
 
 /* ── Кнопки выравнивания ────────────────────────────────────────────────────── */
 .fmt-al { width: 28px; height: 24px; padding: 0; display: flex; align-items: center; justify-content: center; }
