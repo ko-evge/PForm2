@@ -299,6 +299,7 @@ input.ci-marker {
   <button class="tb-btn" onclick="addRowBelow()">+ Row</button>
   <button class="tb-btn red" onclick="deleteSelectedRow()">− Row</button>
   <button class="tb-btn" onclick="addCol()">+ Col</button>
+  <button class="tb-btn" onclick="addColFirst()" title="Insert column before marker">+ Col (1st)</button>
   <button class="tb-btn red" onclick="deleteCol()">− Col</button>
   <div class="tb-sep"></div>
   <button class="tb-btn" onclick="insertBlockTpl()">Insert Block</button>
@@ -450,6 +451,7 @@ input.ci-marker {
   <div class="ctx-sep"></div>
   <div class="ctx-item" onclick="ctxAct('col-left')">Insert column left</div>
   <div class="ctx-item" onclick="ctxAct('col-right')">Insert column right</div>
+  <div class="ctx-item" onclick="ctxAct('col-first')">Insert column (1st)</div>
   <div class="ctx-item danger" onclick="ctxAct('col-del')">Delete column</div>
   <div class="ctx-sep"></div>
   <div class="ctx-item" onclick="ctxAct('row-fmt')">Apply format to row</div>
@@ -1046,6 +1048,13 @@ function addColLeft(ci) {
   rows.forEach(r=>r.cells.splice(ci,0,mkCell()));
   snapshot(); render(false);
 }
+function addColFirst() {
+  // Insert column at index 0 (before data columns, after marker)
+  colCount++;
+  colWidths.splice(0,0,DEF_W);
+  rows.forEach(r=>r.cells.splice(0,0,mkCell()));
+  snapshot(); render(false);
+}
 function deleteCol(ci) {
   if(colCount<=1)return;
   ci = ci ?? colCount-1;
@@ -1100,6 +1109,7 @@ function ctxAct(act) {
   if(act==='row-del')    deleteSelectedRow(ctxRi);
   if(act==='col-left')   addColLeft(ctxCi<0?0:ctxCi);
   if(act==='col-right')  addCol(ctxCi<0?colCount-1:ctxCi);
+  if(act==='col-first')  addColFirst();
   if(act==='col-del')    deleteCol(ctxCi<0?0:ctxCi);
   if(act==='row-fmt')    applyRowFmt();
   if(act==='row-clear')  clearRow(ctxRi);
