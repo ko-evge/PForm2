@@ -11,7 +11,7 @@ body { font-family: Consolas, 'Courier New', monospace; font-size: 13px; backgro
 .toolbar {
   background: #181825;
   border-bottom: 1px solid #313244;
-  padding: 8px 14px;
+  padding: 7px 14px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -19,11 +19,11 @@ body { font-family: Consolas, 'Courier New', monospace; font-size: 13px; backgro
   top: 0;
   z-index: 100;
 }
-.toolbar-title { font-size: 13px; font-weight: bold; color: #cba6f7; margin-right: 12px; }
-.toolbar-sep { width: 1px; height: 20px; background: #313244; margin: 0 4px; }
+.toolbar-title { font-size: 13px; font-weight: bold; color: #cba6f7; margin-right: 8px; }
+.toolbar-sep { width: 1px; height: 20px; background: #313244; margin: 0 2px; }
 
 button {
-  padding: 4px 11px;
+  padding: 4px 10px;
   border: 1px solid #45475a;
   background: #313244;
   color: #cdd6f4;
@@ -32,6 +32,7 @@ button {
   font-size: 12px;
   font-family: inherit;
   transition: background 0.1s;
+  white-space: nowrap;
 }
 button:hover { background: #45475a; }
 button.btn-green  { background: #40a02b; border-color: #40a02b; color: #fff; }
@@ -40,17 +41,74 @@ button.btn-blue   { background: #1e66f5; border-color: #1e66f5; color: #fff; }
 button.btn-blue:hover  { background: #2775ff; }
 button.btn-red    { background: #d20f39; border-color: #d20f39; color: #fff; }
 button.btn-red:hover   { background: #e8164a; }
+button.active     { outline: 2px solid #89b4fa; }
 
-.toolbar-hint {
-  margin-left: auto;
-  font-size: 11px;
-  color: #6c7086;
+/* ── Панель форматирования ───────────────────────────────────────────────── */
+.format-bar {
+  background: #11111b;
+  border-bottom: 1px solid #313244;
+  padding: 5px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: sticky;
+  top: 41px;
+  z-index: 99;
 }
+.format-label { font-size: 11px; color: #6c7086; }
+
+.fmt-btn {
+  padding: 3px 9px;
+  border: 1px solid #45475a;
+  background: #1e1e2e;
+  color: #cdd6f4;
+  cursor: pointer;
+  border-radius: 3px;
+  font-size: 12px;
+  font-family: inherit;
+  transition: background 0.1s;
+}
+.fmt-btn:hover { background: #313244; }
+.fmt-btn.active { background: #45475a; outline: 1px solid #89b4fa; }
+
+.fmt-btn-bold { font-weight: bold; min-width: 28px; }
+
+/* Палитра цветов */
+.color-palette { display: flex; gap: 4px; align-items: center; }
+.color-swatch {
+  width: 20px; height: 20px;
+  border-radius: 3px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+.color-swatch:hover { transform: scale(1.2); border-color: #cdd6f4; }
+.color-swatch.active { border-color: #89b4fa; transform: scale(1.15); }
+.color-swatch.swatch-none {
+  background: repeating-linear-gradient(45deg, #313244 0px, #313244 3px, #1e1e2e 3px, #1e1e2e 6px);
+  border-color: #45475a;
+}
+
+/* Рамки */
+.border-opts { display: flex; gap: 4px; }
+.border-btn {
+  width: 28px; height: 24px;
+  border: 1px solid #45475a;
+  background: #1e1e2e;
+  cursor: pointer;
+  border-radius: 3px;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.1s;
+}
+.border-btn:hover  { background: #313244; }
+.border-btn.active { background: #45475a; outline: 1px solid #89b4fa; }
+.border-btn svg { width: 16px; height: 16px; }
 
 /* ── Редактор ────────────────────────────────────────────────────────────── */
 .editor-wrap {
   padding: 16px;
   overflow-x: auto;
+  padding-bottom: 60px;
 }
 
 table#tpl {
@@ -74,69 +132,47 @@ table#tpl thead th {
 }
 table#tpl thead th.th-a { color: #cba6f7; }
 
-table#tpl tr { cursor: default; }
-table#tpl tr.selected-row { outline: 1px solid #89b4fa; outline-offset: -1px; }
+table#tpl tr.selected-row > td.col-a { box-shadow: inset 2px 0 0 #89b4fa; }
 
 table#tpl td {
   border: 1px solid #313244;
   padding: 0;
   min-width: 130px;
 }
-table#tpl td.col-a {
-  min-width: 150px;
-  width: 150px;
-}
+table#tpl td.col-a { min-width: 150px; width: 150px; }
 table#tpl td.col-n {
-  min-width: 30px;
-  width: 30px;
-  text-align: center;
-  color: #45475a;
-  font-size: 11px;
+  min-width: 30px; width: 30px;
+  text-align: center; color: #45475a; font-size: 11px;
   background: #181825 !important;
   border-right: 1px solid #45475a;
   user-select: none;
-  cursor: default;
 }
+
+/* Ячейки с пользовательским фоном показывают его через data-атрибут */
+td.has-bg { position: relative; }
 
 input.cell-input {
-  width: 100%;
-  padding: 5px 8px;
-  border: none;
-  background: transparent;
+  width: 100%; padding: 5px 8px;
+  border: none; background: transparent;
   color: #cdd6f4;
   font-family: Consolas, 'Courier New', monospace;
-  font-size: 12px;
-  outline: none;
+  font-size: 12px; outline: none;
 }
-input.cell-input:focus {
-  background: #313244;
-  color: #cdd6f4;
-}
+input.cell-input:focus { background: rgba(49,50,68,0.6); }
 input.cell-input::placeholder { color: #45475a; }
-
-/* Маркерная ячейка */
-input.cell-marker {
-  font-weight: bold;
-}
+input.cell-marker { font-weight: bold; }
 
 /* ── Типы строк ──────────────────────────────────────────────────────────── */
-/* Начало блока */
-tr.row-start td                { background: #1e2030; }
+tr.row-start   td { background: #1e2030; }
 tr.row-start input.cell-marker { color: #89dceb; }
-
-/* Конец блока */
-tr.row-end td                  { background: #1e1e2e; }
+tr.row-end     td { background: #1e1e2e; }
 tr.row-end input.cell-marker   { color: #f38ba8; }
-
-/* Содержимое блока */
-tr.row-content td              { background: #181825; }
+tr.row-content td { background: #181825; }
 tr.row-content input.cell-input { color: #a6e3a1; }
-
-/* Вне блока (между {/} и следующим {block}) */
-tr.row-outside td              { background: #1e1e2e; }
+tr.row-outside td { background: #1e1e2e; }
 tr.row-outside input.cell-input { color: #45475a; }
 
-/* ── Цветовые полосы блоков (левый бордер) ───────────────────────────────── */
+/* Цветовые полосы блоков */
 tr.bc-0 td.col-a { border-left: 3px solid #89b4fa; }
 tr.bc-1 td.col-a { border-left: 3px solid #a6e3a1; }
 tr.bc-2 td.col-a { border-left: 3px solid #f9e2af; }
@@ -145,47 +181,31 @@ tr.bc-4 td.col-a { border-left: 3px solid #cba6f7; }
 tr.bc-5 td.col-a { border-left: 3px solid #f38ba8; }
 tr.bc-6 td.col-a { border-left: 3px solid #89dceb; }
 
-tr.bc-0 td:not(.col-a):not(.col-n) { border-left-color: #313244; }
-
-/* ── Подсказки ───────────────────────────────────────────────────────────── */
-.statusbar {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background: #181825;
-  border-top: 1px solid #313244;
-  padding: 4px 14px;
-  font-size: 11px;
-  color: #6c7086;
-  display: flex;
-  gap: 24px;
-}
-.statusbar span { color: #a6adc8; }
-.statusbar b { color: #89b4fa; }
-
 /* ── Превью ──────────────────────────────────────────────────────────────── */
 #preview-panel {
-  display: none;
-  margin: 0 16px 80px;
-  background: #181825;
-  border: 1px solid #313244;
-  border-radius: 6px;
-  padding: 16px;
+  display: none; margin: 0 16px 80px;
+  background: #181825; border: 1px solid #313244;
+  border-radius: 6px; padding: 16px;
 }
 #preview-panel h3 { color: #89b4fa; margin-bottom: 10px; font-size: 13px; }
 #preview-code {
-  white-space: pre;
-  font-size: 11px;
-  color: #a6e3a1;
-  overflow-x: auto;
-  max-height: 300px;
-  overflow-y: auto;
+  white-space: pre; font-size: 11px; color: #a6e3a1;
+  overflow-x: auto; max-height: 300px; overflow-y: auto;
 }
+
+/* ── Статусбар ───────────────────────────────────────────────────────────── */
+.statusbar {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: #181825; border-top: 1px solid #313244;
+  padding: 4px 14px; font-size: 11px; color: #6c7086;
+  display: flex; gap: 24px;
+}
+.statusbar b { color: #89b4fa; }
 </style>
 </head>
 <body>
 
+<!-- ── Toolbar ──────────────────────────────────────────────────────────────── -->
 <div class="toolbar">
   <span class="toolbar-title">PForm2 Template Editor</span>
   <div class="toolbar-sep"></div>
@@ -200,14 +220,82 @@ tr.bc-0 td:not(.col-a):not(.col-n) { border-left-color: #313244; }
   <button onclick="togglePreview()" class="btn-blue">HTML &lt;/&gt;</button>
   <button onclick="saveHtml()" class="btn-green">💾 Скачать HTML</button>
   <button onclick="copyHtml()">📋 Копировать</button>
-  <span class="toolbar-hint">Enter — новая строка &nbsp;|&nbsp; Alt+↑/↓ — переместить &nbsp;|&nbsp; Del — удалить строку</span>
 </div>
 
+<!-- ── Панель форматирования ────────────────────────────────────────────────── -->
+<div class="format-bar">
+  <span class="format-label">Ячейка:</span>
+
+  <!-- Bold -->
+  <button class="fmt-btn fmt-btn-bold" id="btn-bold" onclick="toggleBold()" title="Жирный (Ctrl+B)">B</button>
+
+  <div class="toolbar-sep"></div>
+
+  <!-- Фон -->
+  <span class="format-label">Фон:</span>
+  <div class="color-palette" id="color-palette">
+    <div class="color-swatch swatch-none active" data-color="" title="Без фона" onclick="setColor(this, '')"></div>
+    <div class="color-swatch" style="background:#dce6f1" data-color="#dce6f1" title="Голубой" onclick="setColor(this,'#dce6f1')"></div>
+    <div class="color-swatch" style="background:#e2efda" data-color="#e2efda" title="Зелёный" onclick="setColor(this,'#e2efda')"></div>
+    <div class="color-swatch" style="background:#fff2cc" data-color="#fff2cc" title="Жёлтый" onclick="setColor(this,'#fff2cc')"></div>
+    <div class="color-swatch" style="background:#fce4d6" data-color="#fce4d6" title="Оранжевый" onclick="setColor(this,'#fce4d6')"></div>
+    <div class="color-swatch" style="background:#ededed" data-color="#ededed" title="Серый" onclick="setColor(this,'#ededed')"></div>
+    <div class="color-swatch" style="background:#d0e0ff" data-color="#d0e0ff" title="Синий" onclick="setColor(this,'#d0e0ff')"></div>
+    <div class="color-swatch" style="background:#f4ccff" data-color="#f4ccff" title="Фиолетовый" onclick="setColor(this,'#f4ccff')"></div>
+    <div class="color-swatch" style="background:#ffffff; border:1px solid #45475a" data-color="#ffffff" title="Белый" onclick="setColor(this,'#ffffff')"></div>
+    <div class="color-swatch" style="background:#2c3e50" data-color="#2c3e50" title="Тёмный" onclick="setColor(this,'#2c3e50')"></div>
+  </div>
+
+  <div class="toolbar-sep"></div>
+
+  <!-- Рамки -->
+  <span class="format-label">Рамка:</span>
+  <div class="border-opts">
+    <!-- Нет рамки -->
+    <div class="border-btn active" id="brd-none" title="Без рамки" onclick="setBorder(this,'')">
+      <svg viewBox="0 0 16 16" fill="none" stroke="#6c7086" stroke-width="1.5">
+        <rect x="2" y="2" width="12" height="12" stroke-dasharray="2,2"/>
+      </svg>
+    </div>
+    <!-- Все рамки -->
+    <div class="border-btn" id="brd-all" title="Все рамки" onclick="setBorder(this,'all')">
+      <svg viewBox="0 0 16 16" fill="none" stroke="#cdd6f4" stroke-width="1.5">
+        <rect x="2" y="2" width="12" height="12"/>
+        <line x1="8" y1="2" x2="8" y2="14"/>
+        <line x1="2" y1="8" x2="14" y2="8"/>
+      </svg>
+    </div>
+    <!-- Только снаружи -->
+    <div class="border-btn" id="brd-outer" title="Внешняя рамка" onclick="setBorder(this,'outer')">
+      <svg viewBox="0 0 16 16" fill="none" stroke="#cdd6f4" stroke-width="1.5">
+        <rect x="2" y="2" width="12" height="12"/>
+      </svg>
+    </div>
+    <!-- Снизу -->
+    <div class="border-btn" id="brd-bottom" title="Нижняя линия" onclick="setBorder(this,'bottom')">
+      <svg viewBox="0 0 16 16" fill="none" stroke="#cdd6f4" stroke-width="1.5">
+        <line x1="2" y1="14" x2="14" y2="14"/>
+      </svg>
+    </div>
+    <!-- Сверху и снизу -->
+    <div class="border-btn" id="brd-topbot" title="Верхняя и нижняя" onclick="setBorder(this,'topbottom')">
+      <svg viewBox="0 0 16 16" fill="none" stroke="#cdd6f4" stroke-width="1.5">
+        <line x1="2" y1="2"  x2="14" y2="2"/>
+        <line x1="2" y1="14" x2="14" y2="14"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="toolbar-sep"></div>
+
+  <!-- Применить к строке целиком -->
+  <button class="fmt-btn" onclick="applyToRow()" title="Применить форматирование ко всей строке">→ Вся строка</button>
+</div>
+
+<!-- ── Редактор ──────────────────────────────────────────────────────────────── -->
 <div class="editor-wrap">
   <table id="tpl">
-    <thead>
-      <tr id="col-headers"></tr>
-    </thead>
+    <thead><tr id="col-headers"></tr></thead>
     <tbody id="tpl-body"></tbody>
   </table>
 </div>
@@ -220,127 +308,255 @@ tr.bc-0 td:not(.col-a):not(.col-n) { border-left-color: #313244; }
 <div class="statusbar">
   <span>Строка: <b id="sb-row">1</b></span>
   <span>Блок: <b id="sb-block">—</b></span>
-  <span>Строк всего: <b id="sb-total">0</b></span>
-  <span>Блоков: <b id="sb-blocks">0</b></span>
-  <span style="margin-left:auto; color:#45475a;">
-    Колонка A = маркер блока: {name} / {/} / пусто
-    &nbsp;|&nbsp;
-    {$field:SUM(2),f2,z} &nbsp; {$SUM($field,1):f2}
+  <span>Ячейка: <b id="sb-cell">A</b></span>
+  <span>Строк: <b id="sb-total">0</b></span>
+  <span style="margin-left:auto;color:#45475a;">
+    Enter=новая строка &nbsp; Alt+↑↓=переместить &nbsp; Ctrl+B=жирный &nbsp; Tab=следующая ячейка
   </span>
 </div>
 
 <script>
-// ── Состояние ─────────────────────────────────────────────────────────────────
-let rows = [];
-let colCount = 4;
-let selectedRow = 0;
-let focusedCell = { ri: 0, ci: -1 };  // ci=-1 = колонка A
+// ── Модель данных ─────────────────────────────────────────────────────────────
+// cell = { v: string, bold: bool, bg: string, border: string }
+// border: '' | 'all' | 'outer' | 'bottom' | 'topbottom'
 
-// ── Инициализация шаблона ─────────────────────────────────────────────────────
+let rows     = [];
+let colCount = 4;
+let selectedRow  = 0;
+let focusedCell  = { ri: 0, ci: -1 };
+
+function makeCell(v = '', bold = false, bg = '', border = '') {
+  return { v, bold, bg, border };
+}
+
+function makeRow(marker, cells) {
+  return { marker, cells };
+}
+
+// ── Дефолтный шаблон ──────────────────────────────────────────────────────────
 function initDefault() {
   colCount = 4;
   rows = [
-    { marker: '{title}',     cells: ['Отчёт за период: {$period}', '', '', ''] },
-    { marker: '{/}',         cells: ['', '', '', ''] },
-    { marker: '',            cells: ['', '', '', ''] },
-    { marker: '{colhdr}',    cells: ['№', 'Наименование', 'Кол-во', 'Сумма'] },
-    { marker: '{/}',         cells: ['', '', '', ''] },
-    { marker: '{item}',      cells: ['{$__rownum__}', '{$name}', '{$qty:SUM(2),f2,z}', '{$amount:SUM(2),f2,z}'] },
-    { marker: '{/}',         cells: ['', '', '', ''] },
-    { marker: '',            cells: ['', '', '', ''] },
-    { marker: '{footer}',    cells: ['Итого:', '', '{$SUM($qty,1):f2}', '{$SUM($amount,1):f2}'] },
-    { marker: '{/}',         cells: ['', '', '', ''] },
-    { marker: '{total}',     cells: ['ВСЕГО:', '', '{$SUM($qty,2):f2}', '{$SUM($amount,2):f2}'] },
-    { marker: '{/}',         cells: ['', '', '', ''] },
+    makeRow('{title}', [
+      makeCell('Отчёт за период: {$period}', true, '#d0e0ff', 'outer'),
+      makeCell('', true, '#d0e0ff', 'outer'),
+      makeCell('', true, '#d0e0ff', 'outer'),
+      makeCell('', true, '#d0e0ff', 'outer'),
+    ]),
+    makeRow('{/}', [makeCell(),makeCell(),makeCell(),makeCell()]),
+    makeRow('',    [makeCell(),makeCell(),makeCell(),makeCell()]),
+
+    makeRow('{colhdr}', [
+      makeCell('№',           true, '#ededed', 'all'),
+      makeCell('Наименование',true, '#ededed', 'all'),
+      makeCell('Кол-во',      true, '#ededed', 'all'),
+      makeCell('Сумма',       true, '#ededed', 'all'),
+    ]),
+    makeRow('{/}', [makeCell(),makeCell(),makeCell(),makeCell()]),
+
+    makeRow('{item}', [
+      makeCell('{$__rownum__}', false, '', 'all'),
+      makeCell('{$name}',       false, '', 'all'),
+      makeCell('{$qty:SUM(2),f2,z}',    false, '', 'all'),
+      makeCell('{$amount:SUM(2),f2,z}', false, '', 'all'),
+    ]),
+    makeRow('{/}', [makeCell(),makeCell(),makeCell(),makeCell()]),
+    makeRow('',    [makeCell(),makeCell(),makeCell(),makeCell()]),
+
+    makeRow('{footer}', [
+      makeCell('Итого:',             true, '#e2efda', 'outer'),
+      makeCell('',                   true, '#e2efda', 'outer'),
+      makeCell('{$SUM($qty,1):f2}',  true, '#e2efda', 'outer'),
+      makeCell('{$SUM($amount,1):f2}',true,'#e2efda', 'outer'),
+    ]),
+    makeRow('{/}', [makeCell(),makeCell(),makeCell(),makeCell()]),
+    makeRow('',    [makeCell(),makeCell(),makeCell(),makeCell()]),
+
+    makeRow('{total}', [
+      makeCell('ВСЕГО:',              true, '#fff2cc', 'outer'),
+      makeCell('',                    true, '#fff2cc', 'outer'),
+      makeCell('{$SUM($qty,2):f2}',   true, '#fff2cc', 'outer'),
+      makeCell('{$SUM($amount,2):f2}',true, '#fff2cc', 'outer'),
+    ]),
+    makeRow('{/}', [makeCell(),makeCell(),makeCell(),makeCell()]),
   ];
 }
 
-// ── Вычисление состояния строк ────────────────────────────────────────────────
+// ── Состояние строк ───────────────────────────────────────────────────────────
 function computeStates() {
-  let currentBlock = null;
-  let blockIdx = -1;
+  let cur = null, bi = -1;
   return rows.map(row => {
     const m = (row.marker || '').trim();
-    if (m === '{/}') {
-      const prev = currentBlock;
-      const bi   = blockIdx;
-      currentBlock = null;
-      return { type: 'end', blockName: prev, blockIdx: bi };
-    }
+    if (m === '{/}') { const p = cur; const pi = bi; cur = null; return { type:'end',   blockName:p, blockIdx:pi }; }
     const match = m.match(/^\{([a-zA-Z_]\w*)\}$/);
-    if (match) {
-      blockIdx = (blockIdx + 1) % 7;
-      currentBlock = match[1];
-      return { type: 'start', blockName: currentBlock, blockIdx };
-    }
-    if (currentBlock) {
-      return { type: 'content', blockName: currentBlock, blockIdx };
-    }
-    return { type: 'outside', blockName: null, blockIdx: -1 };
+    if (match) { bi = (bi+1)%7; cur = match[1]; return { type:'start',   blockName:cur, blockIdx:bi }; }
+    if (cur)   return { type:'content', blockName:cur, blockIdx:bi };
+    return { type:'outside', blockName:null, blockIdx:-1 };
   });
 }
 
 // ── Рендер ────────────────────────────────────────────────────────────────────
-function render(keepFocus) {
+function render(restoreFocus) {
   const states = computeStates();
 
-  // Заголовки колонок
+  // Заголовки
   const hdr = document.getElementById('col-headers');
-  let hdrHtml = '<th style="width:30px">#</th><th class="th-a">A — маркер блока</th>';
-  for (let ci = 0; ci < colCount; ci++) {
-    hdrHtml += `<th>${String.fromCharCode(66 + ci)}</th>`;
-  }
-  hdr.innerHTML = hdrHtml;
+  let hh = '<th style="width:30px">#</th><th class="th-a">A — блок</th>';
+  for (let ci = 0; ci < colCount; ci++) hh += `<th>${String.fromCharCode(66+ci)}</th>`;
+  hdr.innerHTML = hh;
 
-  // Строки
   const tbody = document.getElementById('tpl-body');
   let html = '';
   rows.forEach((row, ri) => {
-    const st = states[ri];
-    let rowClass = 'row-' + st.type;
-    let bcClass  = st.blockIdx >= 0 ? 'bc-' + st.blockIdx : '';
-    let selClass = ri === selectedRow ? 'selected-row' : '';
-
-    html += `<tr class="${rowClass} ${bcClass} ${selClass}" data-ri="${ri}" onclick="clickRow(${ri})">`;
-    html += `<td class="col-n">${ri + 1}</td>`;
+    const st  = states[ri];
+    const sel = ri === selectedRow ? 'selected-row' : '';
+    const bc  = st.blockIdx >= 0 ? `bc-${st.blockIdx}` : '';
+    html += `<tr class="row-${st.type} ${bc} ${sel}" data-ri="${ri}" onclick="clickRow(${ri})">`;
+    html += `<td class="col-n">${ri+1}</td>`;
 
     // Колонка A
-    html += `<td class="col-a">
-      <input class="cell-input cell-marker"
-             value="${esc(row.marker)}"
-             placeholder="{name} / {/}"
-             data-ri="${ri}" data-ci="-1"
-             oninput="onInput(this)"
-             onfocus="onFocus(${ri}, -1)">
-    </td>`;
+    html += `<td class="col-a">${inputHtml(ri, -1, row.marker, true)}</td>`;
 
-    // Контентные колонки
+    // Контент
     for (let ci = 0; ci < colCount; ci++) {
-      const val = row.cells[ci] || '';
-      html += `<td>
-        <input class="cell-input"
-               value="${esc(val)}"
-               placeholder="${ci === 0 && st.type !== 'outside' ? '{$поле}' : ''}"
-               data-ri="${ri}" data-ci="${ci}"
-               oninput="onInput(this)"
-               onfocus="onFocus(${ri}, ${ci})">
-      </td>`;
+      const cell = row.cells[ci] || makeCell();
+      const tdStyle = buildTdStyle(cell);
+      html += `<td style="${tdStyle}">${inputHtml(ri, ci, cell.v, false, cell.bold, cell.bg)}</td>`;
     }
-    html += `</tr>`;
+    html += '</tr>';
   });
   tbody.innerHTML = html;
-
   updateStatusBar(states);
+  syncFormatBar();
+  if (restoreFocus) restoreCellFocus();
+}
 
-  // Восстановить фокус
-  if (keepFocus) {
-    const sel = tbody.querySelector(`input[data-ri="${focusedCell.ri}"][data-ci="${focusedCell.ci}"]`);
-    if (sel) { sel.focus(); sel.selectionStart = sel.selectionEnd = sel.value.length; }
-  }
+function inputHtml(ri, ci, val, isMarker, bold, bg) {
+  const cls  = isMarker ? 'cell-input cell-marker' : 'cell-input';
+  const st   = bold ? 'font-weight:bold;' : '';
+  const ph   = isMarker ? '{name}/{/}' : (ci === 0 ? '{$поле}' : '');
+  return `<input class="${cls}" style="${st}"
+    value="${esc(val)}"
+    placeholder="${ph}"
+    data-ri="${ri}" data-ci="${ci}"
+    oninput="onInput(this)"
+    onfocus="onFocus(${ri},${ci})">`;
+}
+
+// Строим inline-style для td в редакторе (фон + рамка)
+function buildTdStyle(cell) {
+  let s = '';
+  if (cell.bg)     s += `background:${cell.bg};`;
+  if (cell.border) s += borderStyle(cell.border);
+  return s;
+}
+
+function borderStyle(b) {
+  const thin = '1px solid #999;';
+  if (b === 'all')      return `border:${thin}`;
+  if (b === 'outer')    return `border:${thin}`;
+  if (b === 'bottom')   return `border-bottom:${thin}`;
+  if (b === 'topbottom')return `border-top:${thin}border-bottom:${thin}`;
+  return '';
 }
 
 function esc(s) {
-  return (s || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return (s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── Фокус / выделение ─────────────────────────────────────────────────────────
+function onFocus(ri, ci) {
+  selectedRow  = ri;
+  focusedCell  = { ri, ci };
+  document.querySelectorAll('tr.selected-row').forEach(tr => tr.classList.remove('selected-row'));
+  const tr = document.querySelector(`tr[data-ri="${ri}"]`);
+  if (tr) tr.classList.add('selected-row');
+  updateStatusBar(computeStates());
+  syncFormatBar();
+}
+
+function clickRow(ri) { selectedRow = ri; }
+
+function restoreCellFocus() {
+  const el = document.querySelector(`input[data-ri="${focusedCell.ri}"][data-ci="${focusedCell.ci}"]`);
+  if (el) { el.focus(); el.selectionStart = el.selectionEnd = el.value.length; }
+}
+
+// ── Ввод ──────────────────────────────────────────────────────────────────────
+function onInput(el) {
+  const ri = +el.dataset.ri, ci = +el.dataset.ci;
+  if (ci === -1) {
+    rows[ri].marker = el.value;
+    const len = el.value.length;
+    render(false);
+    const restored = document.querySelector(`input[data-ri="${ri}"][data-ci="-1"]`);
+    if (restored) { restored.focus(); restored.selectionStart = restored.selectionEnd = len; }
+  } else {
+    rows[ri].cells[ci] = rows[ri].cells[ci] || makeCell();
+    rows[ri].cells[ci].v = el.value;
+  }
+}
+
+// ── Форматирование ────────────────────────────────────────────────────────────
+function currentCell() {
+  const { ri, ci } = focusedCell;
+  if (ci < 0 || !rows[ri]) return null;
+  if (!rows[ri].cells[ci]) rows[ri].cells[ci] = makeCell();
+  return rows[ri].cells[ci];
+}
+
+function toggleBold() {
+  const cell = currentCell(); if (!cell) return;
+  cell.bold = !cell.bold;
+  render(true);
+}
+
+function setColor(el, color) {
+  const cell = currentCell(); if (!cell) return;
+  cell.bg = color;
+  document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
+  el.classList.add('active');
+  render(true);
+}
+
+function setBorder(el, border) {
+  const cell = currentCell(); if (!cell) return;
+  cell.border = border;
+  document.querySelectorAll('.border-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  render(true);
+}
+
+function applyToRow() {
+  const { ri } = focusedCell;
+  if (!rows[ri]) return;
+  const fmt = currentCell() || makeCell();
+  rows[ri].cells.forEach(cell => {
+    cell.bold   = fmt.bold;
+    cell.bg     = fmt.bg;
+    cell.border = fmt.border;
+  });
+  render(true);
+}
+
+// Синхронизировать состояние format-bar с текущей ячейкой
+function syncFormatBar() {
+  const cell = currentCell();
+  const bold   = cell ? cell.bold   : false;
+  const bg     = cell ? cell.bg     : '';
+  const border = cell ? cell.border : '';
+
+  document.getElementById('btn-bold').classList.toggle('active', bold);
+
+  document.querySelectorAll('.color-swatch').forEach(s => {
+    s.classList.toggle('active', s.dataset.color === bg);
+  });
+
+  const brdMap = { '':'brd-none','all':'brd-all','outer':'brd-outer','bottom':'brd-bottom','topbottom':'brd-topbot' };
+  document.querySelectorAll('.border-btn').forEach(b => b.classList.remove('active'));
+  const brdId = brdMap[border] || 'brd-none';
+  const brdEl = document.getElementById(brdId);
+  if (brdEl) brdEl.classList.add('active');
 }
 
 // ── Статусбар ─────────────────────────────────────────────────────────────────
@@ -348,47 +564,17 @@ function updateStatusBar(states) {
   const st = states[selectedRow] || {};
   document.getElementById('sb-row').textContent   = selectedRow + 1;
   document.getElementById('sb-block').textContent  = st.blockName || '—';
+  const ci = focusedCell.ci;
+  document.getElementById('sb-cell').textContent   = ci < 0 ? 'A' : String.fromCharCode(66+ci);
   document.getElementById('sb-total').textContent  = rows.length;
-  const blockCount = new Set(states.filter(s => s.type === 'start').map(s => s.blockName)).size;
-  document.getElementById('sb-blocks').textContent = blockCount;
-}
-
-// ── Обработчики ───────────────────────────────────────────────────────────────
-function onInput(el) {
-  const ri = +el.dataset.ri;
-  const ci = +el.dataset.ci;
-  if (ci === -1) {
-    rows[ri].marker = el.value;
-    // Перерисовать для обновления подсветки
-    const len = el.value.length;
-    render(false);
-    const restored = document.querySelector(`input[data-ri="${ri}"][data-ci="-1"]`);
-    if (restored) { restored.focus(); restored.selectionStart = restored.selectionEnd = len; }
-  } else {
-    rows[ri].cells[ci] = el.value;
-  }
-}
-
-function onFocus(ri, ci) {
-  selectedRow = ri;
-  focusedCell = { ri, ci };
-  // Обновить подсветку выбранной строки
-  document.querySelectorAll('tr.selected-row').forEach(tr => tr.classList.remove('selected-row'));
-  const tr = document.querySelector(`tr[data-ri="${ri}"]`);
-  if (tr) tr.classList.add('selected-row');
-  updateStatusBar(computeStates());
-}
-
-function clickRow(ri) {
-  selectedRow = ri;
 }
 
 // ── Операции со строками ──────────────────────────────────────────────────────
 function addRowBelow() {
   const ri = selectedRow + 1;
-  rows.splice(ri, 0, { marker: '', cells: Array(colCount).fill('') });
-  selectedRow = ri;
-  focusedCell = { ri, ci: -1 };
+  rows.splice(ri, 0, makeRow('', Array.from({length:colCount}, () => makeCell())));
+  selectedRow  = ri;
+  focusedCell  = { ri, ci: -1 };
   render(true);
 }
 
@@ -402,27 +588,20 @@ function deleteSelectedRow() {
 
 function moveRowUp() {
   if (selectedRow <= 0) return;
-  [rows[selectedRow], rows[selectedRow - 1]] = [rows[selectedRow - 1], rows[selectedRow]];
-  selectedRow--;
-  focusedCell.ri = selectedRow;
-  render(true);
+  [rows[selectedRow], rows[selectedRow-1]] = [rows[selectedRow-1], rows[selectedRow]];
+  selectedRow--; focusedCell.ri = selectedRow; render(true);
 }
-
 function moveRowDown() {
-  if (selectedRow >= rows.length - 1) return;
-  [rows[selectedRow], rows[selectedRow + 1]] = [rows[selectedRow + 1], rows[selectedRow]];
-  selectedRow++;
-  focusedCell.ri = selectedRow;
-  render(true);
+  if (selectedRow >= rows.length-1) return;
+  [rows[selectedRow], rows[selectedRow+1]] = [rows[selectedRow+1], rows[selectedRow]];
+  selectedRow++; focusedCell.ri = selectedRow; render(true);
 }
 
-// ── Операции с колонками ──────────────────────────────────────────────────────
 function addCol() {
   colCount++;
-  rows.forEach(r => r.cells.push(''));
+  rows.forEach(r => r.cells.push(makeCell()));
   render(false);
 }
-
 function deleteCol() {
   if (colCount <= 1) return;
   colCount--;
@@ -430,31 +609,50 @@ function deleteCol() {
   render(false);
 }
 
-// ── Вставить шаблон блока ─────────────────────────────────────────────────────
 function insertBlockTemplate() {
-  const name = prompt('Имя блока:', 'myblock');
+  const name = prompt('Имя блока (латиница):', 'myblock');
   if (!name || !/^[a-zA-Z_]\w*$/.test(name)) return;
+  const empty = () => Array.from({length:colCount}, () => makeCell());
   const insert = [
-    { marker: `{${name}}`, cells: Array(colCount).fill('') },
-    { marker: '',          cells: Array(colCount).fill('') },
-    { marker: '{/}',       cells: Array(colCount).fill('') },
-    { marker: '',          cells: Array(colCount).fill('') },
+    makeRow(`{${name}}`, empty()),
+    makeRow('',          empty()),
+    makeRow('{/}',       empty()),
+    makeRow('',          empty()),
   ];
   const ri = selectedRow + 1;
   rows.splice(ri, 0, ...insert);
   selectedRow = ri + 1;
-  focusedCell = { ri: ri + 1, ci: 0 };
+  focusedCell = { ri: ri+1, ci: 0 };
   render(true);
 }
 
-// ── Генерация HTML для PForm2 ─────────────────────────────────────────────────
+// ── Генерация HTML ────────────────────────────────────────────────────────────
+function buildTdStyleHtml(cell) {
+  let s = '';
+  if (cell.bold)   s += 'font-weight:bold;';
+  if (cell.bg)     s += `background-color:${cell.bg};`;
+  if (cell.border === 'all' || cell.border === 'outer')
+                   s += 'border:1px solid #999;';
+  if (cell.border === 'bottom')
+                   s += 'border-bottom:1px solid #999;';
+  if (cell.border === 'topbottom')
+                   s += 'border-top:1px solid #999;border-bottom:1px solid #999;';
+  return s ? ` style="${s}"` : '';
+}
+
+function htmlEsc(s) {
+  return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
 function generateHtml() {
   let out = '<table>\n';
   rows.forEach(row => {
     out += '  <tr>';
     out += `<td>${htmlEsc(row.marker)}</td>`;
     for (let ci = 0; ci < colCount; ci++) {
-      out += `<td>${htmlEsc(row.cells[ci] || '')}</td>`;
+      const cell = row.cells[ci] || makeCell();
+      const attrs = buildTdStyleHtml(cell);
+      out += `<td${attrs}>${htmlEsc(cell.v)}</td>`;
     }
     out += '</tr>\n';
   });
@@ -462,13 +660,8 @@ function generateHtml() {
   return out;
 }
 
-function htmlEsc(s) {
-  return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-}
-
 function saveHtml() {
-  const html = '<!-- PForm2 template -->\n' + generateHtml();
-  const blob = new Blob([html], { type: 'text/html; charset=utf-8' });
+  const blob = new Blob(['<!-- PForm2 template -->\n' + generateHtml()], { type:'text/html;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = 'template.html';
@@ -478,60 +671,41 @@ function saveHtml() {
 function copyHtml() {
   navigator.clipboard.writeText(generateHtml()).then(() => {
     const btn = event.target;
-    const orig = btn.textContent;
+    const t = btn.textContent;
     btn.textContent = '✓ Скопировано';
-    setTimeout(() => btn.textContent = orig, 1500);
+    setTimeout(() => btn.textContent = t, 1500);
   });
 }
 
 function togglePreview() {
   const panel = document.getElementById('preview-panel');
-  const code  = document.getElementById('preview-code');
   if (panel.style.display === 'block') {
     panel.style.display = 'none';
   } else {
-    code.textContent = generateHtml();
+    document.getElementById('preview-code').textContent = generateHtml();
     panel.style.display = 'block';
-    panel.scrollIntoView({ behavior: 'smooth' });
+    panel.scrollIntoView({ behavior:'smooth' });
   }
 }
 
 // ── Клавиатура ────────────────────────────────────────────────────────────────
 document.addEventListener('keydown', e => {
-  const tag = e.target.tagName;
-  if (tag !== 'INPUT') return;
+  if (e.target.tagName !== 'INPUT') return;
 
-  if (e.key === 'Enter' && !e.shiftKey) {
-    e.preventDefault();
-    addRowBelow();
-    return;
-  }
-  if (e.key === 'ArrowUp' && e.altKey) {
-    e.preventDefault();
-    moveRowUp();
-    return;
-  }
-  if (e.key === 'ArrowDown' && e.altKey) {
-    e.preventDefault();
-    moveRowDown();
-    return;
-  }
-  if (e.key === 'Delete' && e.altKey) {
-    e.preventDefault();
-    deleteSelectedRow();
-    return;
-  }
-  // Tab — следующая ячейка
+  if (e.key === 'b' && e.ctrlKey) { e.preventDefault(); toggleBold(); return; }
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); addRowBelow(); return; }
+  if (e.key === 'ArrowUp'   && e.altKey) { e.preventDefault(); moveRowUp();   return; }
+  if (e.key === 'ArrowDown' && e.altKey) { e.preventDefault(); moveRowDown(); return; }
+  if (e.key === 'Delete'    && e.altKey) { e.preventDefault(); deleteSelectedRow(); return; }
+
   if (e.key === 'Tab') {
     e.preventDefault();
-    const ci = focusedCell.ci;
-    const ri = focusedCell.ri;
-    let nextCi = ci + 1;
-    let nextRi = ri;
-    if (nextCi >= colCount) { nextCi = -1; nextRi = (ri + 1) % rows.length; }
+    const ci = focusedCell.ci, ri = focusedCell.ri;
+    let nextCi = ci + 1, nextRi = ri;
+    if (e.shiftKey) { nextCi = ci - 1; if (nextCi < -1) { nextCi = colCount-1; nextRi = Math.max(0, ri-1); } }
+    else            { if (nextCi >= colCount) { nextCi = -1; nextRi = Math.min(rows.length-1, ri+1); } }
     const next = document.querySelector(`input[data-ri="${nextRi}"][data-ci="${nextCi}"]`);
     if (next) next.focus();
-    return;
   }
 });
 
