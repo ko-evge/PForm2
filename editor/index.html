@@ -174,7 +174,7 @@ input[type=color].clr-native {
 }
 .col-rh:hover, .col-rh.drag { background: #4a8adf; }
 
-#tpl td { border: 1px solid #d8d8d8; padding: 0; vertical-align: middle; overflow: visible; white-space: normal; }
+#tpl td { border: 1px solid #d8d8d8; padding: 0; vertical-align: middle; overflow: visible; white-space: normal; position: relative; }
 #tpl td.col-n {
   background: #f5f5f5 !important; color: #999; font-size: 10px; text-align: center;
   width: 35px; border-right: 1px solid #bbb; position: relative;
@@ -200,15 +200,16 @@ input[type=color].clr-native {
 .bc-6 td.col-a { border-left: 3px solid #e67e22; }
 
 input.ci {
-  width: 100%; height: 100%; padding: 4px 6px;
+  position: absolute; left: 0; top: 0; bottom: 0; width: 100%;
+  padding: 4px 6px;
   border: none; background: transparent; outline: none;
   font-family: inherit; font-size: inherit; color: inherit;
   font-weight: inherit; font-style: inherit;
   user-select: text; box-sizing: border-box;
-  white-space: nowrap; overflow: visible;
+  white-space: nowrap; overflow: hidden; z-index: 1;
 }
 input.ci:focus {
-  background: #fffacd; outline: 1px solid #5090df;
+  background: #fffacd; outline: 1px solid #5090df; z-index: 2; overflow: visible;
 }
 input.ci-marker {
   font-family: Consolas, monospace; font-size: 11px; color: #1a5a9a; font-weight: bold;
@@ -766,6 +767,7 @@ function render(restoreFocus) {
   updateSB(states);
   syncFmtBar();
   if (restoreFocus) doRestoreFocus();
+  requestAnimationFrame(fixOverflow);
 }
 
 function renderHeaders() {
@@ -843,6 +845,7 @@ function onInput(el) {
     rows[ri].marker = el.value;
   } else {
     (rows[ri].cells[ci] = rows[ri].cells[ci]||mkCell()).v = el.value;
+    requestAnimationFrame(fixOverflow);
   }
   snapshotDeferred();
 }
@@ -1490,6 +1493,38 @@ document.addEventListener('keydown', e => {
   if(e.key==='F1'){e.preventDefault();showHelp();}
   if(e.key==='Escape'){hideView();hideHelp();hideGuide();}
 });
+
+// ── Overflow текста в пустые соседние ячейки ──────────────────────────────────
+const _mspan = document.createElement('span');
+_mspan.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;pointer-events:none;left:-9999px;top:0';
+document.body.appendChild(_mspan);
+
+function fixOverflow() {
+  document.querySelectorAll('#tb-body tr').forEach(tr => {
+    const tds = Array.from(tr.querySelectorAll('td:not(.col-n):not(.col-a)'));
+    tds.forEach(td => {
+      const inp = td.querySelector('input.ci');
+      if (inp) inp.style.width = '';
+    });
+    for (let i = 0; i < tds.length; i++) {
+      const inp = tds[i].querySelector('input.ci');
+      if (!inp || !inp.value) continue;
+      _mspan.style.font = getComputedStyle(inp).font;
+      _mspan.textContent = inp.value;
+      const textW = _mspan.offsetWidth + 14;
+      const cellW = tds[i].offsetWidth;
+      if (textW <= cellW) continue;
+      let totalW = cellW;
+      for (let j = i + 1; j < tds.length; j++) {
+        const ni = tds[j].querySelector('input.ci');
+        if (ni && ni.value) break;
+        totalW += tds[j].offsetWidth;
+        if (totalW >= textW) break;
+      }
+      if (totalW > cellW) inp.style.width = totalW + 'px';
+    }
+  });
+}
 
 // ── Старт ─────────────────────────────────────────────────────────────────────
 buildClrGrid('bg', BG_COLORS);
