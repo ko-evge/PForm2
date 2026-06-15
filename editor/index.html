@@ -586,7 +586,11 @@ function redo() {
 function restoreState(s) {
   const d = JSON.parse(s);
   rows = d.rows; colCount = d.colCount; colWidths = d.colWidths;
-  render(false);
+  // Clamp selection/focus — undone state may have fewer rows/cols
+  if (selRow >= rows.length) selRow = rows.length - 1;
+  if (focCell.ri >= rows.length) focCell.ri = rows.length - 1;
+  if (focCell.ci >= colCount) focCell.ci = colCount - 1;
+  render(true);
   updateUndoBtn();
 }
 function updateUndoBtn() {
@@ -847,6 +851,8 @@ function toggleClr(type) {
 }
 
 function applyClr(type, val) {
+  // No editable cell (marker column focused) — don't fake a preview change
+  if (!curCell()) { closeAllClr(); return; }
   fmtMut(c => { if(type==='bg') c.bg=val; else c.fc=val; });
   closeAllClr();
   updateClrPreview(type, val);
@@ -1022,32 +1028,41 @@ function toggleHtml() {
 
 // Accumulators: { fieldName: { level: number } }
 let accs = {};
+// Previous values per field (for `s` suppress-repeat flag)
+let prevVals = {};
 
 function renderRows(data) {
   accs = {};
+  prevVals = {};
   const states = computeStates();
   let out = '';
-  let curBlock = null;
 
-  rows.forEach((row, ri) => {
-    const st = states[ri];
-    if (st.type === 'end')     { curBlock = null; return; }
-    if (st.type === 'outside') return;
+  // A block = marker row + all following content rows up to {/}.
+  // The whole group repeats once per data item (matches PForm2 engine).
+  let i = 0;
+  while (i < rows.length) {
+    if (states[i].type !== 'start') { i++; continue; }
 
-    if (st.type === 'start') {
-      curBlock = st.blockName;
-      const bd = data[curBlock];
-      if (bd === undefined) return;
-      const rowData = Array.isArray(bd) ? (bd[0] || {}) : bd;
-      out += renderOneRow(row, rowData);
-      return;
+    const blockName = states[i].blockName;
+    const blockRows = [rows[i]];
+    let j = i + 1;
+    while (j < rows.length && states[j].type === 'content') {
+      blockRows.push(rows[j]); j++;
     }
 
-    const bd = data[curBlock];
-    if (bd === undefined) return;
-    const dataArr = Array.isArray(bd) ? bd : [bd];
-    dataArr.forEach(rowData => { out += renderOneRow(row, rowData); });
-  });
+    const bd = data[blockName];
+    if (bd !== undefined) {
+      const arr = Array.isArray(bd) ? bd : [bd];
+      arr.forEach((rowData, idx) => {
+        // auto __rownum__ if not supplied
+        const rd = Object.assign({ __rownum__: idx + 1 }, rowData);
+        blockRows.forEach(r => { out += renderOneRow(r, rd); });
+      });
+    }
+
+    i = j;
+    if (i < rows.length && states[i].type === 'end') i++;
+  }
 
   return out;
 }
@@ -1083,23 +1098,41 @@ function evalCell(tpl, rowData) {
     const sumM = flags.match(/SUM\((\d+)\)/i);
     if (sumM) {
       const n = +sumM[1];
-      const num = parseFloat(String(raw).replace(/[\s ]/g,'').replace(',','.')) || 0;
+      const num = toNum(raw);
       if (!accs[field]) accs[field] = {};
       for (let i = 1; i <= n; i++) accs[field][i] = (accs[field][i]||0) + num;
+    }
+    // s — suppress repeated value
+    if (/(^|,)s(,|$)/.test(flags)) {
+      if (prevVals[field] === String(raw)) return '';
+      prevVals[field] = String(raw);
     }
     return fmtNum(raw, flags);
   });
 }
 
+function toNum(v) {
+  return parseFloat(String(v).replace(/[\s ]/g,'').replace(',','.')) || 0;
+}
+
 function fmtNum(val, flags) {
+  let out;
   const fm = flags.match(/f(\d)/i);
-  if (!fm) return String(val === undefined || val === null ? '' : val);
-  const prec = +fm[1];
-  const num  = parseFloat(String(val).replace(/[\s ]/g,'').replace(',','.')) || 0;
-  if (/\bz\b/.test(flags) && num === 0) return '';
-  const parts = num.toFixed(prec).split('.');
-  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-  return prec > 0 ? parts.join('.') : parts[0];
+  if (fm) {
+    const prec = +fm[1];
+    const num  = toNum(val);
+    if (/(^|,)z(,|$)/.test(flags) && num === 0) return '';
+    const parts = num.toFixed(prec).split('.');
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    out = prec > 0 ? parts.join('.') : parts[0];
+  } else {
+    if (/(^|,)z(,|$)/.test(flags) && toNum(val) === 0) return '';
+    out = String(val === undefined || val === null ? '' : val);
+  }
+  // mNN / maxNN — truncate to NN characters
+  const mm = flags.match(/(?:^|,)(?:m|max)(\d+)/i);
+  if (mm) out = out.slice(0, +mm[1]);
+  return out;
 }
 
 function showView() {
