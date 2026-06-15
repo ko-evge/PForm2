@@ -706,41 +706,41 @@ function initDefault() {
   colWidths = [DEF_W, DEF_W, 90, 110];
   rows = [
     mkRow('{title}', [
-      mkCell('Report for period: {$period}', true,false,0,'','#dce6f1','','outer'),
-      mkCell('',false,false,0,'','#dce6f1','','outer'),
-      mkCell('',false,false,0,'','#dce6f1','','outer'),
-      mkCell('',false,false,0,'','#dce6f1','','outer'),
+      mkCell('Report for period: {$period}', true,false,0,'','#dce6f1','',''),
+      mkCell('',false,false,0,'','#dce6f1','',''),
+      mkCell('',false,false,0,'','#dce6f1','',''),
+      mkCell('',false,false,0,'','#dce6f1','',''),
     ], 28),
     mkRow('{/}', emptyRow()),
     mkRow('',    emptyRow()),
     mkRow('{colhdr}', [
-      mkCell('#',            true,false,0,'center','#ededed','','all'),
-      mkCell('Description',  true,false,0,'','#ededed','','all'),
-      mkCell('Qty',          true,false,0,'center','#ededed','','all'),
-      mkCell('Amount',       true,false,0,'right','#ededed','','all'),
+      mkCell('#',            true,false,0,'center','#ededed','',''),
+      mkCell('Description',  true,false,0,'','#ededed','',''),
+      mkCell('Qty',          true,false,0,'center','#ededed','',''),
+      mkCell('Amount',       true,false,0,'right','#ededed','',''),
     ]),
     mkRow('{/}', emptyRow()),
     mkRow('{item}', [
-      mkCell('{$__rownum__}', false,false,0,'center','','','all'),
-      mkCell('{$name}',       false,false,0,'','','','all'),
-      mkCell('{$qty:SUM(2),f2,z}',    false,false,0,'right','','','all'),
-      mkCell('{$amount:SUM(2),f2,z}', false,false,0,'right','','','all'),
+      mkCell('{$__rownum__}', false,false,0,'center','','',''),
+      mkCell('{$name}',       false,false,0,'','','',''),
+      mkCell('{$qty:SUM(2),f2,z}',    false,false,0,'right','','',''),
+      mkCell('{$amount:SUM(2),f2,z}', false,false,0,'right','','',''),
     ]),
     mkRow('{/}', emptyRow()),
     mkRow('', emptyRow()),
     mkRow('{footer}', [
-      mkCell('Total:',               true,false,0,'','#e2efda','','outer'),
-      mkCell('',                     false,false,0,'','#e2efda','','outer'),
-      mkCell('{$SUM($qty,1):f2}',    true,false,0,'right','#e2efda','','outer'),
-      mkCell('{$SUM($amount,1):f2}', true,false,0,'right','#e2efda','','outer'),
+      mkCell('Total:',               true,false,0,'','#e2efda','',''),
+      mkCell('',                     false,false,0,'','#e2efda','',''),
+      mkCell('{$SUM($qty,1):f2}',    true,false,0,'right','#e2efda','',''),
+      mkCell('{$SUM($amount,1):f2}', true,false,0,'right','#e2efda','',''),
     ]),
     mkRow('{/}', emptyRow()),
     mkRow('', emptyRow()),
     mkRow('{total}', [
-      mkCell('GRAND TOTAL:',          true,false,0,'','#fff2cc','','outer'),
-      mkCell('',                     false,false,0,'','#fff2cc','','outer'),
-      mkCell('{$SUM($qty,2):f2}',    true,false,0,'right','#fff2cc','','outer'),
-      mkCell('{$SUM($amount,2):f2}', true,false,0,'right','#fff2cc','','outer'),
+      mkCell('GRAND TOTAL:',          true,false,0,'','#fff2cc','',''),
+      mkCell('',                     false,false,0,'','#fff2cc','',''),
+      mkCell('{$SUM($qty,2):f2}',    true,false,0,'right','#fff2cc','',''),
+      mkCell('{$SUM($amount,2):f2}', true,false,0,'right','#fff2cc','',''),
     ], 26),
     mkRow('{/}', emptyRow()),
   ];
@@ -828,7 +828,8 @@ function inStyle(c) {
   return s;
 }
 function borderCSS(b) {
-  const c = '#111', w = '2px';
+  if (!b) return '';
+  const c = '#444', w = '1px';
   if (b==='all'||b==='outer') return `box-shadow:inset 0 0 0 ${w} ${c};`;
   if (b==='bottom')           return `box-shadow:inset 0 -${w} 0 0 ${c};`;
   if (b==='topbottom')        return `box-shadow:inset 0 ${w} 0 0 ${c},inset 0 -${w} 0 0 ${c};`;
