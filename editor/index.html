@@ -815,7 +815,6 @@ function renderBody(states) {
 function tdStyle(c) {
   let s = '';
   if (c.bg) s += `background-color:${c.bg};`;
-  s += borderCSS(c.border);
   if (c.align) s += `text-align:${c.align};`;
   return s;
 }
@@ -825,13 +824,14 @@ function inStyle(c) {
   if (c.italic)   s += 'font-style:italic;';
   if (c.fontSize) s += `font-size:${c.fontSize}px;`;
   if (c.fc)       s += `color:${c.fc};`;
+  s += borderCSS(c.border);
   return s;
 }
 function borderCSS(b) {
-  const t = '1px solid #333';
-  if (b==='all'||b==='outer') return `border:${t} !important;`;
-  if (b==='bottom')           return `border-bottom:${t} !important;`;
-  if (b==='topbottom')        return `border-top:${t} !important;border-bottom:${t} !important;`;
+  const c = '#111', w = '2px';
+  if (b==='all'||b==='outer') return `box-shadow:inset 0 0 0 ${w} ${c};`;
+  if (b==='bottom')           return `box-shadow:inset 0 -${w} 0 0 ${c};`;
+  if (b==='topbottom')        return `box-shadow:inset 0 ${w} 0 0 ${c},inset 0 -${w} 0 0 ${c};`;
   return '';
 }
 function esc(s) {
