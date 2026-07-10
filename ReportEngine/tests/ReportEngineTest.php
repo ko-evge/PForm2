@@ -368,4 +368,152 @@ class ReportEngineTest extends TestCase
         $html = $gen->renderBlock('data', ['n' => '1234.5']);
         $this->assertStringContainsString('1 234,50', $html);
     }
+
+    // =========================================================================
+    // getBlockNames
+    // =========================================================================
+
+    public function testGetBlockNames(): void
+    {
+        $gen = $this->engine('
+            <tr><td>{title}</td><td>x</td></tr>
+            <tr><td>{/}</td></tr>
+            <tr><td>{data}</td><td>{$v}</td></tr>
+            <tr><td>{/}</td></tr>
+        ');
+        $names = $gen->getBlockNames();
+        $this->assertContains('title', $names);
+        $this->assertContains('data', $names);
+        $this->assertCount(2, $names);
+    }
+
+    // =========================================================================
+    // print() — алиас echo renderBlock + onSub
+    // =========================================================================
+
+    public function testPrintOutputsHtml(): void
+    {
+        $gen = $this->engine('<tr><td>{data}</td><td>{$name}</td></tr>');
+        ob_start();
+        $gen->print('data', ['name' => 'TestProduct']);
+        $out = ob_get_clean();
+        $this->assertStringContainsString('TestProduct', $out);
+    }
+
+    public function testOnSubMasterDetail(): void
+    {
+        $gen = $this->engine('
+            <tr><td>{data}</td><td>{$name}</td></tr>
+            <tr><td>{/}</td></tr>
+            <tr><td>{subhdr}</td><td>Serial numbers</td></tr>
+            <tr><td>{/}</td></tr>
+            <tr><td>{subdata}</td><td>{$serial}</td></tr>
+            <tr><td>{/}</td></tr>
+        ');
+
+        $serials = [
+            ['serial' => 'SN001'],
+            ['serial' => 'SN002'],
+        ];
+
+        $gen->onSub('data', 'subhdr', 'subdata', fn($row) => $serials);
+
+        ob_start();
+        $gen->print('data', ['name' => 'Product A']);
+        $out = ob_get_clean();
+
+        $this->assertStringContainsString('Product A',    $out);
+        $this->assertStringContainsString('Serial numbers', $out);
+        $this->assertStringContainsString('SN001',        $out);
+        $this->assertStringContainsString('SN002',        $out);
+    }
+
+    public function testOnSubEmptyCallbackSkipsSubBlocks(): void
+    {
+        $gen = $this->engine('
+            <tr><td>{data}</td><td>{$name}</td></tr>
+            <tr><td>{/}</td></tr>
+            <tr><td>{subhdr}</td><td>Header</td></tr>
+            <tr><td>{/}</td></tr>
+            <tr><td>{subdata}</td><td>{$x}</td></tr>
+            <tr><td>{/}</td></tr>
+        ');
+
+        $gen->onSub('data', 'subhdr', 'subdata', fn($row) => []);
+
+        ob_start();
+        $gen->print('data', ['name' => 'Item']);
+        $out = ob_get_clean();
+
+        $this->assertStringContainsString('Item',   $out);
+        $this->assertStringNotContainsString('Header', $out);
+    }
+
+    // =========================================================================
+    // onStartPage — авто-повтор заголовка колонок
+    // =========================================================================
+
+    public function testOnStartPageAutoRepeatsHeader(): void
+    {
+        $gen = $this->engine('
+            <tr><td>{colheads}</td><td>Column A</td><td>Column B</td></tr>
+            <tr><td>{/}</td></tr>
+            <tr><td>{data}</td><td>{$v}</td></tr>
+            <tr><td>{/}</td></tr>
+        ');
+        $gen->setPageSize(2);
+        $gen->onStartPage('colheads');
+
+        ob_start();
+        $gen->print('colheads', []);        // первый раз — вручную
+        $gen->print('data', ['v' => '1']);
+        $gen->print('data', ['v' => '2']);  // pageEnd = true после этого
+
+        $gen->newPage();
+        $gen->print('data', ['v' => '3']);  // pageStart → авто-повтор colheads
+        $out = ob_get_clean();
+
+        // Column A должен появиться дважды: вручную + авто после newPage
+        $this->assertSame(2, substr_count($out, 'Column A'));
+        $this->assertStringContainsString('3', $out);
+    }
+
+    // =========================================================================
+    // Баг маркерной строки — не должна попадать в вывод
+    // =========================================================================
+
+    public function testMarkerRowNotInOutput(): void
+    {
+        // Шаблон с отдельными строками маркера и содержимого (реальный формат)
+        $html = implode("\n", [
+            '<table>',
+            '<tr><td>{data}</td><td></td></tr>',         // маркерная строка — не в вывод
+            '<tr><td></td><td>{$name}</td></tr>',         // строка данных
+            '<tr><td>{/}</td><td></td></tr>',
+            '</table>',
+        ]);
+        $gen  = (new ReportEngine)->loadFromHtml($html);
+        $out  = $gen->renderBlock('data', ['name' => 'Test']);
+
+        // В выводе должна быть только одна <tr> (строка данных), не две
+        $this->assertSame(1, substr_count($out, '<tr'));
+        $this->assertStringContainsString('Test', $out);
+    }
+
+    public function testBlockRowsCountExcludesMarkerRow(): void
+    {
+        // 1 строка данных → blockRows = 1, не 2
+        $html = implode("\n", [
+            '<table>',
+            '<tr><td>{data}</td><td></td></tr>',
+            '<tr><td></td><td>{$v}</td></tr>',
+            '<tr><td>{/}</td><td></td></tr>',
+            '</table>',
+        ]);
+        $gen = (new ReportEngine)->loadFromHtml($html);
+        $gen->setPageSize(3);
+
+        $gen->renderBlock('data', ['v' => '1']);
+        $this->assertSame(2, $gen->linesLeft);  // 3 - 1 = 2 (не 3 - 2 = 1)
+    }
 }

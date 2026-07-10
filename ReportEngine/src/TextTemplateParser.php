@@ -113,8 +113,16 @@ class TextTemplateParser
 
                 $formattedValue = $this->applyFont($formattedValue, $fieldFont);
 
-                // Заменить в контенте
-                $content = preg_replace($pattern, $formattedValue, $content, 1);
+                // Заменить в контенте. preg_replace() трактует '$' и '\' в строке
+                // замены как обратные ссылки ($1, \1...) — значение вроде "Цена $100"
+                // рендерилось как "Цена 0" (preg_replace съедал "$1" как несуществующую
+                // группу). preg_replace_callback() подставляет значение буквально.
+                $content = preg_replace_callback(
+                    $pattern,
+                    static fn() => $formattedValue,
+                    $content,
+                    1
+                );
             } else {
                 // Старый формат без параметров {$field_name}
                 $placeholder = '{$' . $key . '}';

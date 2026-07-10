@@ -24,6 +24,12 @@ declare(strict_types=1);
  * Синтаксис плейсхолдеров:
  *   {$field}                — вывести поле
  *   {$field:flags}          — вывести с флагами
+ *   {$field,N}               — вывести поле, зарезервировав ширину под N символов
+ *                              (сейчас использует только __rownum__ — см.
+ *                              ReportEngine::doRender(): min-width:{N}ch +
+ *                              nowrap, чтобы номер строки не разрывался
+ *                              посимвольно в узкой колонке)
+ *   {$field,N:flags}         — то же вместе с флагами
  *   {$SUM($field,N)}        — вывести аккумулятор N поля field и обнулить его
  *   {$SUM($field,N):flags}  — то же с форматированием
  *
@@ -46,7 +52,7 @@ class TemplateCompiler
     /**
      * Парсит HTML, выделяет блоки. Автоматически выбирает формат шаблона.
      *
-     * @return array{0: array<string,string>, 1: array<string,array>, 2: array<string,int>}
+     * @return array{0: array<string,string>, 1: array<string,array>, 2: array<string,int>, 3: array<string,string>}
      */
     public static function parseHtmlBlocks(string $html): array
     {
@@ -69,14 +75,34 @@ class TemplateCompiler
      */
     private static function parseMarkerColumnBlocks(string $html): array
     {
-        $blocks    = [];
-        $compiled  = [];
-        $blockRows = [];
+        $blocks      = [];
+        $compiled    = [];
+        $blockRows   = [];
+        $blockStyles = [];
 
-        preg_match_all('/<tr\b[^>]*>.*?<\/tr>/si', $html, $m);
+        // Разбиваем по <table> — каждая таблица может содержать блоки со своим стилем
+        $tables = preg_split('/<table\b([^>]*)>/si', $html, -1, PREG_SPLIT_DELIM_CAPTURE);
+        $currentTableStyle = '';
+        $allRows = [];
+        for ($ti = 0; $ti < count($tables); $ti++) {
+            if ($ti % 2 === 1) {
+                // Нечётные = атрибуты <table ...>
+                if (preg_match('/style="([^"]*)"/i', $tables[$ti], $sm)) {
+                    $currentTableStyle = $sm[1];
+                } else {
+                    $currentTableStyle = '';
+                }
+                continue;
+            }
+            preg_match_all('/<tr\b[^>]*>.*?<\/tr>/si', $tables[$ti], $m);
+            foreach ($m[0] as $row) {
+                $allRows[] = ['row' => $row, 'tableStyle' => $currentTableStyle];
+            }
+        }
 
         $currentBlock = null;
-        foreach ($m[0] as $row) {
+        foreach ($allRows as $item) {
+            $row = $item['row'];
             if (preg_match('/<t[dh]\b[^>]*>(.*?)<\/t[dh]>/si', $row, $cm)) {
                 $cellText = trim(strip_tags(html_entity_decode($cm[1], ENT_QUOTES | ENT_HTML5, 'UTF-8')));
 
@@ -90,12 +116,23 @@ class TemplateCompiler
                 if (preg_match('/^\{([a-zA-Z_]\w*)\}$/', $cellText, $bm)) {
                     $currentBlock = strtolower($bm[1]);
                     $blocks[$currentBlock] = '';
-                    // не делаем continue: строка маркера тоже добавляется в блок
-                    // (с уже стрипнутой первой ячейкой → для пустых строк-маркеров = пусто)
+                    $blockStyles[$currentBlock] = $item['tableStyle'];
+                    // Пропускать строку только если остальные ячейки пусты
+                    // (реальные шаблоны LibreOffice: маркер и данные на разных строках)
+                    // Если в строке есть данные после первой ячейки — включаем (совместимость)
+                    $restText = trim(strip_tags(preg_replace('/<t[dh]\b[^>]*>.*?<\/t[dh]>/si', '', $row, 1)));
+                    if ($restText === '') {
+                        continue;
+                    }
                 // Legacy: чистый ASCII-идентификатор (без пробелов и не число)
                 } elseif (preg_match('/^[a-zA-Z_]\w*$/', $cellText)) {
                     $currentBlock = strtolower($cellText);
                     $blocks[$currentBlock] = '';
+                    $blockStyles[$currentBlock] = $item['tableStyle'];
+                    $restText = trim(strip_tags(preg_replace('/<t[dh]\b[^>]*>.*?<\/t[dh]>/si', '', $row, 1)));
+                    if ($restText === '') {
+                        continue;
+                    }
                 }
             }
 
@@ -113,7 +150,7 @@ class TemplateCompiler
             $blockRows[$name] = max(1, count($trm[0]));
         }
 
-        return [$blocks, $compiled, $blockRows];
+        return [$blocks, $compiled, $blockRows, $blockStyles ?? []];
     }
 
     /**
@@ -121,9 +158,10 @@ class TemplateCompiler
      */
     private static function parseCommentBlocks(string $html): array
     {
-        $blocks    = [];
-        $compiled  = [];
-        $blockRows = [];
+        $blocks      = [];
+        $compiled    = [];
+        $blockRows   = [];
+        $blockStyles = []; // legacy формат не поддерживает per-block стили
 
         preg_match_all('/<tr\b[^>]*>.*?<\/tr>/si', $html, $m);
 
@@ -147,7 +185,7 @@ class TemplateCompiler
             $blockRows[$name] = max(1, count($trm[0]));
         }
 
-        return [$blocks, $compiled, $blockRows];
+        return [$blocks, $compiled, $blockRows, $blockStyles ?? []];
     }
 
     /**
@@ -162,8 +200,10 @@ class TemplateCompiler
         //   {$SUM($field,N)}      — вывод аккумулятора N поля field (и его обнуление)
         //   {$SUM($field,N):flags} — то же с форматированием
         //   {$fieldname}           — простое поле
+        //   {$fieldname,N}         — поле с резервом ширины под N символов
         //   {$fieldname:flags}     — поле с флагами (флаги могут содержать SUM(N))
-        $pattern = '/(\{\$(?:SUM\(\$\w+,\d+\)|\w+)(?::[\w,\(\)$,]+)?\})/i';
+        //   {$fieldname,N:flags}   — резерв ширины вместе с флагами
+        $pattern = '/(\{\$(?:SUM\(\$\w+,\d+\)|\w+(?:,\d+)?)(?::[\w,\(\)$,]+)?\})/i';
         $parts   = preg_split($pattern, $tpl, -1, PREG_SPLIT_DELIM_CAPTURE);
         $result  = [];
 
@@ -179,9 +219,9 @@ class TemplateCompiler
                     $chunk['sum_of_field'] = $mm[1];  // имя поля
                     $chunk['sum_of_level'] = (int)$mm[2];  // номер аккумулятора поля
                     $result[] = $chunk;
-                // Обычный плейсхолдер: {$name} или {$name:flags}
-                } elseif (preg_match('/^\{\$(\w+)(?::([\w,\(\)$,]+))?\}$/i', $part, $mm)) {
-                    $result[] = self::parseFlags($mm[1], $mm[2] ?? '');
+                // Обычный плейсхолдер: {$name}, {$name,N}, {$name:flags}, {$name,N:flags}
+                } elseif (preg_match('/^\{\$(\w+)(?:,(\d+))?(?::([\w,\(\)$,]+))?\}$/i', $part, $mm)) {
+                    $result[] = self::parseFlags($mm[1], $mm[3] ?? '', (int)($mm[2] ?? 0));
                 } else {
                     $result[] = $part;  // нераспознанный — как литерал
                 }
@@ -206,8 +246,10 @@ class TemplateCompiler
      *   'fmt'          string    — '' | 'f' | 'date' | 'datetime' | 'upper' | 'lower'
      *   'precision'    int       — знаков после запятой (для fmt='f')
      *   'maxlen'       int       — максимальная длина строки (0 = без ограничений)
+     *   'digits'       int       — резерв ширины в символах, из {$field,N} (0 = не задан;
+     *                              сейчас использует только __rownum__, см. ReportEngine::doRender())
      */
-    public static function parseFlags(string $name, string $flags): array
+    public static function parseFlags(string $name, string $flags, int $digits = 0): array
     {
         $chunk = [
             'name'         => $name,
@@ -219,6 +261,7 @@ class TemplateCompiler
             'fmt'          => '',
             'precision'    => 0,
             'maxlen'       => 0,
+            'digits'       => $digits,
         ];
 
         if ($flags === '') {
