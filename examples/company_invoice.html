@@ -1,5 +1,13 @@
-<!-- PForm2 template -->
-<table style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:12px;width:100%;">
+<!-- PForm2 template: company_invoice
+     Блоки:
+       {header}    — шапка документа (однократно)
+       {colheads}  — заголовки колонок; повторяется при onStartPage()
+       {data}      — строка позиции; {$cborder} управляет сеткой ячеек
+       {serialhdr} — шапка "Serial Number" (однократно на позицию с серийными номерами)
+       {serial}    — одна строка серийного номера
+       {endReport} — итоговая строка + подпись
+-->
+<table style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:12px;width:750px;">
 
   <tr><td>{header}</td><td colspan="8"></td></tr>
   <tr><td></td><td colspan="8" style="font-size:16px;font-weight:bold;padding:6px 0;">COMPANY INVOICE</td></tr>
@@ -46,14 +54,14 @@
   <tr><td>{/}</td><td colspan="8"></td></tr>
 
   <tr><td>{data}</td>
-    <td style="border:1px solid #ccc;text-align:center;">{$__rownum__}</td>
-    <td style="border:1px solid #ccc;">{$part_no}</td>
-    <td style="border:1px solid #ccc;">{$description}</td>
-    <td style="border:1px solid #ccc;text-align:right;">{$qty:f4}</td>
-    <td style="border:1px solid #ccc;text-align:center;">{$unit}</td>
-    <td style="border:1px solid #ccc;text-align:right;">{$price:f2}</td>
-    <td style="border:1px solid #ccc;text-align:right;">{$cost:f2}</td>
-    <td style="border:1px solid #ccc;text-align:right;">{$total:f2}</td>
+    <td style="{$cborder}text-align:center;">{$__rownum__}</td>
+    <td style="{$cborder}">{$part_no}</td>
+    <td style="{$cborder}">{$description}</td>
+    <td style="{$cborder}text-align:right;">{$qty:f4}</td>
+    <td style="{$cborder}text-align:center;">{$unit}</td>
+    <td style="{$cborder}text-align:right;">{$price:f2}</td>
+    <td style="{$cborder}text-align:right;">{$cost:f2}</td>
+    <td style="{$cborder}text-align:right;">{$total:f2}</td>
   </tr>
   <tr><td>{/}</td><td colspan="8"></td></tr>
 
@@ -66,7 +74,7 @@
 
   <tr><td>{serial}</td>
     <td></td><td></td>
-    <td style="border:1px solid #ccc;">{$part_no_s}</td>
+    <td style="{$cborder}">{$part_no_s}</td>
     <td colspan="5"></td>
   </tr>
   <tr><td>{/}</td><td colspan="8"></td></tr>

@@ -1,4 +1,15 @@
 <?php
+/**
+ * Пример: накладная поставщика (Company Invoice).
+ *
+ * Демонстрирует:
+ *   — однострочный блок {data} с повторением на каждую позицию
+ *   — условный sub-блок {serialhdr}/{serial}: шапка серийных номеров выводится
+ *     один раз на группу, строки — по одной на каждый серийный номер
+ *   — маркер {$cborder} для управления сеткой ячеек без изменения шаблона
+ *   — ручной подсчёт итогов в PHP (PForm2 аккумуляторы не нужны здесь,
+ *     т.к. данные уже есть в массиве)
+ */
 
 declare(strict_types=1);
 
@@ -6,7 +17,7 @@ require_once __DIR__ . '/../ReportEngine/src/TemplateCompiler.php';
 require_once __DIR__ . '/../ReportEngine/src/ReportEngine.php';
 
 // =========================================================================
-// Sample data
+// Тестовые данные
 // =========================================================================
 
 $header = [
@@ -71,12 +82,11 @@ $items = [
     ],
 ];
 
-// Compute totals
 $total_qty = array_sum(array_column($items, 'qty'));
 $total_sum = array_sum(array_column($items, 'total'));
 
 // =========================================================================
-// Render
+// Рендер
 // =========================================================================
 
 $gen = (new ReportEngine)->loadFromHtml(
@@ -90,15 +100,22 @@ echo $gen->startDocument();
 echo $gen->renderBlock('header', $header);
 echo $gen->renderBlock('colheads', []);
 
+// Сетка ячеек управляется маркером {$cborder} в шаблоне,
+// чтобы включить/выключить без правки HTML-шаблона.
+// Для печати с сеткой: 'border:1px solid #ccc;'
+$cborder = '';
+
 $gen->rowNumber = 0;
 foreach ($items as $item) {
     $gen->rowNumber++;
-    echo $gen->renderBlock('data', $item);
+    echo $gen->renderBlock('data', $item + ['cborder' => $cborder]);
 
+    // Серийные номера: шапка колонки один раз на позицию,
+    // затем по одной строке на каждый серийный номер.
     if (!empty($item['serials'])) {
         echo $gen->renderBlock('serialhdr', []);
         foreach ($item['serials'] as $sn) {
-            echo $gen->renderBlock('serial', ['part_no_s' => $sn]);
+            echo $gen->renderBlock('serial', ['part_no_s' => $sn, 'cborder' => $cborder]);
         }
     }
 }

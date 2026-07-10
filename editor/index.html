@@ -163,7 +163,18 @@ input[type=color].clr-native {
 .help-body .note { color: #888; font-size: 11px; font-style: italic; }
 
 /* ── Рабочая область ───────────────────────────────────────────────────────── */
-.editor-wrap { padding: 20px; overflow: auto; min-height: calc(100vh - 100px); }
+.editor-wrap { padding: 20px; overflow: auto; min-height: calc(100vh - 100px); position: relative; }
+
+.page-guide {
+  display: none; position: absolute; top: 0; bottom: 0; width: 2px;
+  background: #e74c3c; opacity: 0.6; z-index: 50; pointer-events: none;
+}
+.page-guide::after {
+  content: attr(data-label); position: sticky; top: 70px; display: block;
+  background: #e74c3c; color: #fff; font-size: 10px; padding: 1px 5px;
+  border-radius: 0 3px 3px 0; white-space: nowrap;
+}
+.page-guide.active { display: block; }
 
 /* ── Таблица-бумага ────────────────────────────────────────────────────────── */
 #tpl {
@@ -216,7 +227,7 @@ input.ci {
   padding: 3px 5px;
   border: none; background: transparent; outline: none;
   font-family: inherit; font-size: inherit; color: inherit;
-  font-weight: inherit; font-style: inherit;
+  font-weight: inherit; font-style: inherit; text-align: inherit;
   user-select: text; box-sizing: border-box;
   white-space: nowrap; overflow: hidden; z-index: 1;
 }
@@ -326,6 +337,7 @@ input.ci-marker {
   <button class="tb-btn" onclick="togglePreview()">▶ Preview</button>
   <button class="tb-btn" onclick="toggleHtml()">HTML</button>
   <div class="tb-sep"></div>
+  <button class="tb-btn" id="btn-page" onclick="togglePageGuide()" title="Page width guide: Off → Portrait → Landscape">📄 Page</button>
   <button class="tb-btn" onclick="showGuide()" title="Step-by-step guide">📖 Guide</button>
   <button class="tb-btn" onclick="showHelp()" title="Format reference">? Help</button>
 </div>
@@ -446,6 +458,7 @@ input.ci-marker {
 
 <!-- ── Редактор ───────────────────────────────────────────────────────────── -->
 <div class="editor-wrap" id="editor-wrap">
+  <div class="page-guide" id="page-guide"></div>
   <table id="tpl">
     <thead><tr id="th-row"></tr></thead>
     <tbody id="tb-body"></tbody>
@@ -685,6 +698,37 @@ let rows = [], colCount = 4, colWidths = [];
 let selRow = 0, focCell = { ri: 0, ci: -1 };
 const DEF_W = 150, DEF_H = 24;
 
+const PAGE_SIZES = {
+  portrait:  { w: 680, label: 'A4 Portrait (680px)' },
+  landscape: { w: 970, label: 'A4 Landscape (970px)' },
+};
+let pageGuideMode = 'off';
+function togglePageGuide() {
+  const cycle = { off: 'portrait', portrait: 'landscape', landscape: 'off' };
+  pageGuideMode = cycle[pageGuideMode];
+  updatePageGuide();
+}
+function updatePageGuide() {
+  const guide = document.getElementById('page-guide');
+  const btn   = document.getElementById('btn-page');
+  if (pageGuideMode === 'off') {
+    guide.classList.remove('active');
+    btn.textContent = '📄 Page';
+    return;
+  }
+  const ps = PAGE_SIZES[pageGuideMode];
+  const wrap = document.getElementById('editor-wrap');
+  const wrapRect = wrap.getBoundingClientRect();
+  const firstDataTh = document.querySelector('#th-row th:nth-child(3)');
+  const dataLeft = firstDataTh
+    ? firstDataTh.getBoundingClientRect().left - wrapRect.left + wrap.scrollLeft
+    : 20 + 35 + 160;
+  guide.style.left = (dataLeft + ps.w) + 'px';
+  guide.dataset.label = ps.label;
+  guide.classList.add('active');
+  btn.textContent = pageGuideMode === 'portrait' ? '📄 Portrait' : '📄 Landscape';
+}
+
 function mkCell(v='',bold=false,italic=false,fontSize=0,align='',bg='',fc='',border='',borderW=1) {
   return { v, bold, italic, fontSize, align, bg, fc, border, borderW };
 }
@@ -801,7 +845,7 @@ function render(restoreFocus) {
   updateSB(states);
   syncFmtBar();
   if (restoreFocus) doRestoreFocus();
-  requestAnimationFrame(fixOverflow);
+  requestAnimationFrame(() => { fixOverflow(); updatePageGuide(); });
 }
 
 function renderHeaders() {
@@ -883,7 +927,7 @@ function onInput(el) {
     rows[ri].marker = el.value;
   } else {
     (rows[ri].cells[ci] = rows[ri].cells[ci]||mkCell()).v = el.value;
-    requestAnimationFrame(fixOverflow);
+    requestAnimationFrame(() => { fixOverflow(); updatePageGuide(); });
   }
   snapshotDeferred();
 }
@@ -941,7 +985,7 @@ function applyRowFmt() {
   const {ri}=focCell; if(!rows[ri])return;
   const src=curCell()||mkCell();
   rows[ri].cells.forEach(c=>{c.bold=src.bold;c.italic=src.italic;c.fontSize=src.fontSize;
-    c.align=src.align;c.bg=src.bg;c.fc=src.fc;c.border=src.border;});
+    c.align=src.align;c.bg=src.bg;c.fc=src.fc;c.border=src.border;c.borderW=src.borderW;});
   snapshot(); render(true);
 }
 
@@ -1289,9 +1333,22 @@ function fmtNum(val, flags) {
 }
 
 function showView() {
+  // Auto-fill JSON with actual block names from template
+  const ta = document.getElementById('pv-json');
+  const states = computeStates();
+  const blockNames = [...new Set(states.filter(s => s.type === 'start').map(s => s.blockName))];
   let data;
-  try { data = JSON.parse(document.getElementById('pv-json').value); }
-  catch(e) { alert('JSON error: '+e.message); return; }
+  try { data = JSON.parse(ta.value); } catch(e) { data = {}; }
+
+  // Check if JSON keys match current blocks, regenerate if not
+  const jsonKeys = Object.keys(data);
+  const mismatch = blockNames.length > 0 && !blockNames.some(b => jsonKeys.includes(b));
+  if (mismatch || jsonKeys.length === 0) {
+    const sample = {};
+    blockNames.forEach(b => { sample[b] = {}; });
+    ta.value = JSON.stringify(sample, null, 2);
+    try { data = JSON.parse(ta.value); } catch(e) { data = {}; }
+  }
 
   const out = '<table style="border-collapse:collapse;width:100%;font-family:Arial,sans-serif;font-size:12px">'
     + renderRows(data) + '</table>';
@@ -1358,12 +1415,42 @@ function generateHtml() {
   return out+'</table>\n';
 }
 
-function saveHtml() {
+let _fileHandle = null;
+
+async function saveHtml() {
+  const content = '<!-- PForm2 template -->\n' + generateHtml();
+  // Повторный Save в тот же файл
+  if (_fileHandle) {
+    try {
+      const w = await _fileHandle.createWritable();
+      await w.write(content); await w.close();
+      console.log('Saved:', _fileHandle.name); return;
+    } catch { _fileHandle = null; }
+  }
+  // File System Access API — Save As
+  if (window.showSaveFilePicker) {
+    try {
+      const fname = (document.getElementById('fname').value || 'template').trim().replace(/\.html$/i, '');
+      _fileHandle = await window.showSaveFilePicker({
+        suggestedName: (fname || 'template') + '.html',
+        types: [{ description: 'HTML Template', accept: {'text/html': ['.html']} }],
+      });
+      const w = await _fileHandle.createWritable();
+      await w.write(content); await w.close();
+      document.getElementById('fname').value = _fileHandle.name.replace(/\.html$/i, '');
+      console.log('Saved:', _fileHandle.name); return;
+    } catch(e) {
+      if (e.name === 'AbortError') return;
+      _fileHandle = null;
+    }
+  }
+  // Download fallback
   const raw = (document.getElementById('fname').value||'template').trim().replace(/\.html$/i,'');
-  const name = (raw||'template') + '.html';
-  const blob=new Blob(['<!-- PForm2 template -->\n'+generateHtml()],{type:'text/html;charset=utf-8'});
-  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click();
+  const blob = new Blob([content], {type:'text/html;charset=utf-8'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = (raw||'template') + '.html'; a.click();
 }
+
 function copyHtml() {
   navigator.clipboard.writeText(generateHtml()).then(()=>{
     const btn=event.target,t=btn.textContent;
@@ -1372,14 +1459,25 @@ function copyHtml() {
 }
 
 // ── Открытие файла ────────────────────────────────────────────────────────────
-function openFile(input) {
-  const file=input.files[0]; if(!file)return;
-  // pre-fill filename field (strip .html extension)
-  document.getElementById('fname').value = file.name.replace(/\.html$/i,'');
-  const reader=new FileReader();
-  reader.onload=e=>parseTpl(e.target.result);
-  reader.readAsText(file,'UTF-8');
-  input.value='';
+async function openFile(input) {
+  if (window.showOpenFilePicker && !input.files?.length) {
+    try {
+      const [handle] = await window.showOpenFilePicker({
+        types: [{ description: 'HTML Template', accept: {'text/html': ['.html']} }],
+      });
+      _fileHandle = handle;
+      const file = await handle.getFile();
+      document.getElementById('fname').value = file.name.replace(/\.html$/i, '');
+      parseTpl(await file.text()); return;
+    } catch(e) { if (e.name === 'AbortError') return; }
+  }
+  const file = input.files?.[0]; if (!file) return;
+  _fileHandle = null;
+  document.getElementById('fname').value = file.name.replace(/\.html$/i, '');
+  const reader = new FileReader();
+  reader.onload = e => parseTpl(e.target.result);
+  reader.readAsText(file, 'UTF-8');
+  input.value = '';
 }
 function parseTpl(html) {
   const doc=new DOMParser().parseFromString(html,'text/html');
@@ -1425,14 +1523,26 @@ function parseTpl(html) {
   snapshot(); render(false);
 }
 function extractBorder(st) {
-  const hasT = /border-top/i.test(st), hasB = /border-bottom/i.test(st);
-  const hasL = /border-left/i.test(st), hasR = /border-right/i.test(st);
-  if (/border\s*:[^;]+/i.test(st) && !hasT && !hasB && !hasL && !hasR) return 'all';
-  if (hasT && hasL && hasB && !hasR) return 'tlb';
-  if (hasT && hasR && hasB && !hasL) return 'trb';
-  if (hasT && hasB) return 'topbottom';
-  if (hasT) return 'top';
-  if (hasB) return 'bottom';
+  const hasT = /border-top\s*:/i.test(st), hasB = /border-bottom\s*:/i.test(st);
+  const hasL = /border-left\s*:/i.test(st), hasR = /border-right\s*:/i.test(st);
+  const hasAll = /(?:^|;)\s*border\s*:[^;]+/i.test(st);
+  if (hasAll && !hasT && !hasB && !hasL && !hasR) return 'all';
+  const t = hasAll || hasT, b = hasAll || hasB, l = hasAll || hasL, r = hasAll || hasR;
+  if (t && l && b && r) return 'all';
+  if (t && l && r && !b) return 'tlr';
+  if (b && l && r && !t) return 'blr';
+  if (t && l && b && !r) return 'tlb';
+  if (t && r && b && !l) return 'trb';
+  if (t && l && !b && !r) return 'tl';
+  if (t && r && !b && !l) return 'tr';
+  if (l && b && !t && !r) return 'lb';
+  if (r && b && !t && !l) return 'rb';
+  if (l && r && !t && !b) return 'lr';
+  if (t && b) return 'topbottom';
+  if (t) return 'top';
+  if (b) return 'bottom';
+  if (l) return 'l';
+  if (r) return 'r';
   return '';
 }
 
@@ -1459,7 +1569,7 @@ ov.addEventListener('mousemove',e=>{
   }
 });
 ov.addEventListener('mouseup',()=>{
-  if(rC.on){rC.on=false;ov.style.display='none';snapshot();}
+  if(rC.on){rC.on=false;ov.style.display='none';snapshot();updatePageGuide();}
   document.querySelectorAll('.col-rh.drag').forEach(h=>h.classList.remove('drag'));
 });
 
