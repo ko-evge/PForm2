@@ -1,0 +1,4 @@
+# Библиотека (composer.json: "type": "library") — vendor/ и composer.lock
+# по конвенции Composer не коммитят, только у приложений.
+ReportEngine/vendor/
+ReportEngine/composer.lock

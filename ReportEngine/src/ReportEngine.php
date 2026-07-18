@@ -430,6 +430,40 @@ class ReportEngine
         return false;
     }
 
+    /**
+     * Сбросить подавление повторов (флаг :s) для поля $field, или для всех
+     * полей сразу, если $field не указан.
+     *
+     * Раньше подавление сбрасывалось только автоматически в newPage() — это
+     * означало, что группировка "не повторять значение" была жёстко привязана
+     * к границе страницы. На практике границы групп (новый чек, новый клиент,
+     * новый документ и т.п.) почти никогда не совпадают со страницей — нужен
+     * способ сбросить подавление ИМЕННО на границе группы, управляемый снаружи.
+     *
+     * Использование — перед первой строкой новой группы (тот же момент, что
+     * и checkBreak()/resetAcc()):
+     *   foreach ($receipts as $rc) {
+     *       $gen->resetDup();               // на первой строке чека поля не гасятся
+     *       foreach ($rc['rows'] as $row) {
+     *           echo $gen->renderBlock('item', [
+     *               'receipt_no' => $rc['id'], ...  // :s теперь можно оставить в шаблоне
+     *           ]);
+     *       }
+     *   }
+     *
+     * newPage() по-прежнему сбрасывает подавление автоматически (постранично) —
+     * resetDup() дополняет это, а не заменяет: пагинация и группы — разные
+     * границы, обе должны уметь сбрасывать состояние независимо.
+     */
+    public function resetDup(?string $field = null): void
+    {
+        if ($field === null) {
+            $this->prevValues = [];
+        } else {
+            unset($this->prevValues[$field]);
+        }
+    }
+
     /** Сбросить состояние checkBreak для ID N (или всех если N = 0). */
     public function resetBreak(int $n = 0): void
     {
@@ -1003,6 +1037,14 @@ class ReportEngine
                 $digits = (int)($chunk['digits'] ?? 0);
                 $style  = 'white-space:nowrap' . ($digits > 0 ? ";min-width:{$digits}ch;display:inline-block" : '');
                 $formatted = "<span style=\"{$style}\">{$formatted}</span>";
+            } elseif (!empty($chunk['nowrap'])) {
+                // {$field:nowrap} — тот же приём, но по явному запросу автора
+                // шаблона для любого поля (не только __rownum__). Нужен, потому
+                // что .pf2-blk форсирует word-break:break-all на всех td (см.
+                // startDocument()) — заголовки/названия в шапке отчёта иначе
+                // переносятся посимвольно на узких колонках. В отличие от
+                // __rownum__ здесь нет min-width — просто "не рвать это поле".
+                $formatted = '<span style="white-space:nowrap">' . $formatted . '</span>';
             }
             $out[] = $formatted;
         }

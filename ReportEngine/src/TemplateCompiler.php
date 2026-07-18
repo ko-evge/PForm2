@@ -262,6 +262,7 @@ class TemplateCompiler
             'precision'    => 0,
             'maxlen'       => 0,
             'digits'       => $digits,
+            'nowrap'       => false,
         ];
 
         if ($flags === '') {
@@ -272,7 +273,7 @@ class TemplateCompiler
         if (str_contains($flags, ',')) {
             $flagList = explode(',', $flags);
         } else {
-            preg_match_all('/SUM\(\d+\)|datetime|date|upper|lower|f\d+|max\d+|[zs]/', $flags, $fm);
+            preg_match_all('/SUM\(\d+\)|datetime|date|upper|lower|nowrap|f\d+|max\d+|[zs]/', $flags, $fm);
             $flagList = $fm[0];
         }
 
@@ -286,6 +287,8 @@ class TemplateCompiler
                 $chunk['z'] = true;
             } elseif ($flag === 's') {
                 $chunk['s'] = true;
+            } elseif ($flag === 'nowrap') {
+                $chunk['nowrap'] = true;
             } elseif (preg_match('/^SUM\((\d+)\)$/i', $flag, $sm)) {
                 // SUM(N) = создать N аккумуляторов для этого поля: [1, 2, ..., N]
                 // Пример: {$qty:SUM(2),f2} → копит qty в qty[1] и qty[2]
