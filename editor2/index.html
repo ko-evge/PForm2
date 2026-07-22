@@ -313,6 +313,7 @@ body.has-file-panel #editor-wrap { margin-left: 260px; }
 <div class="format-bar">
   <button class="fmt-btn" style="font-weight:bold;min-width:24px" id="btn-b" onclick="fmtBold()">B</button>
   <button class="fmt-btn" style="font-style:italic;min-width:24px;font-family:serif" id="btn-i" onclick="fmtItalic()">I</button>
+  <button class="fmt-btn" style="min-width:24px" id="btn-nowrap" onclick="fmtNowrap()" title="Не переносить текст (white-space:nowrap)">NW</button>
   <select class="fmt-sel" id="sel-sz" onchange="fmtSize(+this.value)">
     <option value="0">px</option>
     <option value="9">9</option><option value="10">10</option><option value="11">11</option>
@@ -588,8 +589,8 @@ function updateUndoBtn() {
   if (r) r.disabled = histIdx >= history.length - 1;
 }
 
-function mkCell(v='',bold=false,italic=false,fontSize=0,align='',bg='',fc='',border='',borderW=1) {
-  return { v, bold, italic, fontSize, align, bg, fc, border, borderW };
+function mkCell(v='',bold=false,italic=false,fontSize=0,align='',bg='',fc='',border='',borderW=1,nowrap=false) {
+  return { v, bold, italic, fontSize, align, bg, fc, border, borderW, nowrap };
 }
 function mkRow(cells, h=DEF_H) { return { height: h, cells }; }
 function emptyCells(n) { return Array.from({length:n}, ()=>mkCell()); }
@@ -651,6 +652,7 @@ function render(restoreFocus) {
         if (c.italic) inSt += 'font-style:italic;';
         if (c.fontSize) inSt += `font-size:${c.fontSize}px;`;
         if (c.fc) inSt += `color:${c.fc};`;
+        if (c.nowrap) inSt += 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
         html += `<td style="${tdSt}" class="${isFoc?'cfocus':''}">`;
         html += `<input class="ci" style="${inSt}" value="${esc(c.v)}" readonly
           data-bi="${bi}" data-ri="${ri}" data-ci="${ci}"
@@ -751,6 +753,7 @@ function fmtMut(fn) {
 
 function fmtBold()    { fmtMut(c => c.bold = !c.bold); }
 function fmtItalic()  { fmtMut(c => c.italic = !c.italic); }
+function fmtNowrap()  { fmtMut(c => c.nowrap = !c.nowrap); }
 function fmtSize(v)   { fmtMut(c => c.fontSize = v || 0); }
 function fmtAlign(a)  { fmtMut(c => c.align = c.align === a ? '' : a); }
 function fmtBg(v)     { fmtMut(c => c.bg = v); }
@@ -763,6 +766,7 @@ function applyRowFmt() {
   blk.rows[ri].cells.forEach(c => {
     c.bold=src.bold; c.italic=src.italic; c.fontSize=src.fontSize;
     c.align=src.align; c.bg=src.bg; c.fc=src.fc; c.border=src.border; c.borderW=src.borderW;
+    c.nowrap=src.nowrap;
   });
   snapshot(); render(true);
 }
@@ -847,6 +851,7 @@ function syncFmtBar() {
   const c = curCell() || mkCell();
   document.getElementById('btn-b').classList.toggle('active', !!c.bold);
   document.getElementById('btn-i').classList.toggle('active', !!c.italic);
+  document.getElementById('btn-nowrap').classList.toggle('active', !!c.nowrap);
   document.getElementById('sel-sz').value = String(c.fontSize || 0);
   if (c.bg) { document.getElementById('bg-clr').value = c.bg; document.getElementById('bg-preview').style.background = c.bg; }
   else { document.getElementById('bg-preview').style.background = '#f5f5dc'; }
@@ -1320,6 +1325,7 @@ function generateHtml() {
         if (c.italic) st += 'font-style:italic;';
         if (c.fontSize) st += `font-size:${c.fontSize}px;`;
         if (c.align) st += `text-align:${c.align};`;
+        if (c.nowrap) st += 'white-space:nowrap;';
         if (c.bg) st += `background-color:${c.bg};`;
         if (c.fc) st += `color:${c.fc};`;
         st += borderCSS(c.border, c.borderW);
@@ -1413,7 +1419,8 @@ function parseTds(tds, startCol, widths) {
       (st.match(/background(?:-color)?\s*:\s*([^;]+)/i)||[])[1]?.trim() || '',
       (st.match(/(?<!background-)color\s*:\s*([^;]+)/i)||[])[1]?.trim() || '',
       extractBorder(st),
-      extractBorderW(st)
+      extractBorderW(st),
+      /white-space\s*:\s*nowrap/i.test(st)
     ));
   }
   return cells;
@@ -1729,6 +1736,7 @@ function runView() {
           if (c.align) st += `text-align:${c.align};`;
           if (c.bg) st += `background-color:${c.bg};`;
           if (c.fc) st += `color:${c.fc};`;
+          if (c.nowrap) st += 'white-space:nowrap;';
           st += borderCSS(c.border, c.borderW);
           st += `width:${blk.colWidths[ci]}px;padding:3px 7px;`;
           html += `<td style="${st}">${val}</td>`;

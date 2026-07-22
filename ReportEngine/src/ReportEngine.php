@@ -41,6 +41,33 @@ require_once __DIR__ . '/TemplateCompiler.php';
  *   $gen->pageNumber — номер страницы
  *   $gen->lineNumber — всего строк напечатано в документе
  *   $gen->rowNumber  — счётчик строк (управляется вручную: $gen->rowNumber++)
+ *
+ * Изменения 2026-07-22 (калибровка пагинации по реальной печати, см. память
+ * проекта IMS2 report_pagination_px):
+ *   - setPageSize() переведён с "строк" (старая PFORM-семантика) на реальные
+ *     px — TemplateCompiler::blockHeightPx() считает высоту блока как сумму
+ *     px высот его <tr>, не количество строк.
+ *   - estimateWrappedLines()/estimateExtraHeight() — оценка переноса текста
+ *     по реальным данным (длинное значение поля не помещается в колонку →
+ *     блок реально выше на экране/печати, чем базовая высота из шаблона).
+ *   - extractCellGroups() (TemplateCompiler) + вторая ветка в
+ *     estimateExtraHeight() — перенос оценивается ещё и для СОСТАВНЫХ ячеек
+ *     (2+ поля + статический текст на одной физической строке, например
+ *     "Doc #{$kd_dk} — {$dt_dk}" plus "{$ps_name} → {$sk_name}" в одной
+ *     <td>) — раньше каждое поле проверялось отдельно против ширины всей
+ *     ячейки и такие случаи пропускались.
+ *   - setNoWrap() — опция отчёта: полностью запретить перенос текста
+ *     (white-space:nowrap + text-overflow:ellipsis вместо word-wrap), чтобы
+ *     высота строки была гарантированно постоянной без всякой оценки.
+ *   - onPageEnd($callback, $footerBlock, $reserveFactor) — второй/третий
+ *     аргумент резервируют место под футер страницы (высота блока ×1.2 по
+ *     умолчанию), чтобы футер не выталкивался на следующий лист поверх уже
+ *     заполненной страницы. См. $pageFooterReservePx/effectivePageSize().
+ *   - enableDebugRemainingSpace() — диагностика калибровки: после каждого
+ *     блока печатает "осталось Npx" (только когда явно включено).
+ *   - .pf2-pagebreak (див разрыва в newPage()) — на экране (не на печати)
+ *     видимая пунктирная линия с номером следующей страницы, чтобы не
+ *     терять ориентацию при пролистывании длинного отчёта.
  */
 class ReportEngine
 {
@@ -72,6 +99,29 @@ class ReportEngine
     // =========================================================================
 
     private int  $pageSize        = 0;
+    /**
+     * Диагностика калибровки (см. enableDebugRemainingSpace) — печатать после
+     * КАЖДОГО блока расчётный остаток места на листе. Только для подбора
+     * setPageSize/резерва футера на реальной печати — не для рабочего вывода.
+     */
+    private bool $debugRemainingSpace = false;
+    /**
+     * Резерв (px), вычитаемый из pageSize при подсчёте доступного места —
+     * компенсирует погрешность оценки высоты (наша формула переноса строк —
+     * приближение, не точный рендер браузера, см. estimateWrappedLines).
+     * Лучше недозаполнить страницу на пару строк, чем снова словить
+     * разъезжание с реальной печатью (см. память report_pagination_px).
+     */
+    private int  $pageSafetyMarginPx = 40;
+    /**
+     * Опция отчёта (см. setNoWrap): запретить перенос текста во всех ячейках
+     * блоков. Гарантирует, что высота строки НИКОГДА не меняется от реальных
+     * данных — при нехватке места текст обрезается (text-overflow:ellipsis),
+     * а не переносится на 2-ю строку. Убирает саму необходимость угадывать
+     * перенос (estimateWrappedLines/estimateExtraHeight остаются как
+     * запасной путь для отчётов без этой опции).
+     */
+    private bool $noWrap = false;
     private bool $pageSizeFromCode = false;
     private bool $blockTables     = false;
 
@@ -86,8 +136,17 @@ class ReportEngine
 
     private array $blocks    = [];   // name → raw html
     private array $compiled  = [];   // name → chunks
-    private array $blockRows   = [];   // name → кол-во <tr> (высота блока)
+    private array $blockRows   = [];   // name → высота блока в px (см. TemplateCompiler::blockHeightPx)
     private array $blockStyles = [];   // name → table style string
+    /** name → [fieldName => ['width'=>px,'fontSize'=>px]] — для оценки переноса строки (см. estimateWrappedLines) */
+    private array $fieldGeometry = [];
+    /**
+     * name → список составных ячеек (2+ поля на одной физической строке, см.
+     * TemplateCompiler::extractCellGroups) — [['template','placeholders',
+     * 'fields','width','fontSize'], ...]. Нужно оценивать перенос строки
+     * ЦЕЛИКОМ, а не по каждому полю отдельно (см. estimateExtraHeight).
+     */
+    private array $cellGroups = [];
     private array $config      = [];
 
     // =========================================================================
@@ -105,6 +164,16 @@ class ReportEngine
 
     // onStartPage / onSub
     private ?string $startPageBlock = null;   // блок для авто-повтора заголовка на каждой странице
+    /** @var callable|null колбэк "итого по странице", вызывается перед разрывом (см. onPageEnd) */
+    private $pageEndCallback = null;
+    /**
+     * Резерв места (px) под блок футера страницы. Вычитается из полезной
+     * высоты страницы (effectivePageSize), чтобы разрыв срабатывал РАНЬШЕ и
+     * футеру "конец страницы" гарантированно осталось место на текущем листе,
+     * а не вытолкнулся на следующий. Устанавливается в onPageEnd по имени
+     * блока × коэффициент запаса (см. onPageEnd). 0 = футера нет, не резервируем.
+     */
+    private int $pageFooterReservePx = 0;
     private array   $subHandlers    = [];     // [parentBlock => [subHdr, subData, callback]]
 
     // PDF-режим: движок сам накапливает HTML, вызывающему коду не нужно
@@ -143,27 +212,50 @@ class ReportEngine
         return $this;
     }
 
+    /**
+     * Запретить перенос текста во всех ячейках блоков (см. свойство noWrap).
+     * При нехватке места текст обрезается многоточием, а не переносится —
+     * высота строки становится железно постоянной, без угадывания.
+     */
+    public function setNoWrap(bool $enable = true): static
+    {
+        $this->noWrap = $enable;
+        return $this;
+    }
+
     /** Догрузить блоки из второго HTML-файла (составные отчёты). */
     public function include(string $path, bool $override = false): static
     {
         if (!is_readable($path)) {
             throw new \RuntimeException("Шаблон недоступен: {$path}");
         }
-        [$blocks, $compiled, $blockRows] = $this->extractBlocks((string)file_get_contents($path));
+        [$blocks, $compiled, $blockRows, $fieldGeometry, $cellGroups] = $this->extractBlocks((string)file_get_contents($path));
         foreach ($blocks as $name => $tpl) {
             if ($override || !isset($this->blocks[$name])) {
-                $this->blocks[$name]    = $tpl;
-                $this->compiled[$name]  = $compiled[$name];
-                $this->blockRows[$name] = $blockRows[$name];
+                $this->blocks[$name]        = $tpl;
+                $this->compiled[$name]      = $compiled[$name];
+                $this->blockRows[$name]     = $blockRows[$name];
+                $this->fieldGeometry[$name] = $fieldGeometry[$name] ?? [];
+                $this->cellGroups[$name]    = $cellGroups[$name] ?? [];
             }
         }
         return $this;
     }
 
-    /** Задать размер страницы в строках (0 = без пагинации). */
-    public function setPageSize(int $lines): static
+    /**
+     * Задать высоту печатной страницы в px (0 = без пагинации).
+     * ВАЖНО (изменено 2026-07-21, см. память report_pagination_px): раньше
+     * параметр означал "строк на странице" — условная единица без реальной
+     * привязки к пикселям, унаследованная из текстового PFORM. Теперь блоки
+     * измеряются в РЕАЛЬНЫХ px (TemplateCompiler::blockHeightPx — сумма высот
+     * <tr>), поэтому и размер страницы должен быть в px, чтобы пагинация была
+     * точной, а не "было 40, потому что было 40". Типовое значение для A4
+     * portrait с padding:15mm у .page — около 1000px (высота листа минус
+     * верхний/нижний отступ печати).
+     */
+    public function setPageSize(int $px): static
     {
-        $this->pageSize         = max(0, $lines);
+        $this->pageSize         = max(0, $px);
         $this->pageSizeFromCode = true;
         $this->updateLinesLeft();
         return $this;
@@ -173,6 +265,18 @@ class ReportEngine
     public function setBlockTables(bool $enable = true): static
     {
         $this->blockTables = $enable;
+        return $this;
+    }
+
+    /**
+     * Диагностика для калибровки: после каждого блока печатать расчётный
+     * остаток места на листе — "осталось: Npx (лист M)". Только для подбора
+     * setPageSize/резерва футера на реальной печати (сверяете число с тем,
+     * где физически кончается бумага) — перед сдачей отчёта выключить.
+     */
+    public function enableDebugRemainingSpace(bool $enable = true): static
+    {
+        $this->debugRemainingSpace = $enable;
         return $this;
     }
 
@@ -213,14 +317,19 @@ class ReportEngine
             // блок-таблице; конкретный td со своим inline style (align,
             // border и т.д.) не задаёт padding — эти правила его не перебивают.
             //
-            // word-break:break-all вместо/вместе с overflow-wrap:break-word —
-            // строка без пробелов/дефисов (напр. "SMBT3904E6327", 13 символов
-            // подряд) НЕ переносится одним только overflow-wrap в некоторых
-            // браузерах/PDF-движках: он режет только там, где сам решит, что
-            // "можно" (после дефиса/слэша), а сплошной алфанумерик оставляет
-            // как есть — тот вылезает за границу ячейки и визуально сдвигает
-            // всё справа. break-all режет по любому символу без исключений —
-            // гарантия, что ширина колонки не превышается никогда.
+            // overflow-wrap:break-word (без word-break:break-all — убрано
+            // 2026-07-21, см. память report_wrap_break_all_bug): перенос
+            // должен идти ПО ПРОБЕЛУ, если он есть ("Cost Amount" → две
+            // строки целыми словами "Cost"/"Amount"), и только сплошной
+            // текст без единого пробела (длинный код вроде "SMBT3904E6327")
+            // рвётся посимвольно как крайняя мера, когда слово физически не
+            // помещается целиком. word-break:break-all резал ЛЮБОЙ текст по
+            // любому символу без разбора — многословные заголовки колонок
+            // переносили одну последнюю букву на вторую строку ("Cost
+            // Amoun"/"t"), что нечитаемо. overflow-wrap:break-word даёт то
+            // же самое железное свойство "ширина колонки не превышается
+            // никогда" (при переносе целыми словами, где можно), просто не
+            // рвёт слова, для которых есть место перенести целиком.
             // overflow:hidden — страховка на случай, если перенос всё же не
             // сработает (экзотический движок PDF-рендера и т.п.): обрезает,
             // а не даёт содержимому "вылезти" и сдвинуть соседние колонки.
@@ -232,7 +341,28 @@ class ReportEngine
             // выглядит гораздо хуже слитого текста). 3px по-прежнему даёт
             // ясно видимый зазор (проверено рендером — не 0), но не съедает
             // ширину настолько агрессивно.
-            $style = '<style>.pf2-blk td{padding:2px 3px;word-wrap:break-word;overflow-wrap:break-word;word-break:break-all;overflow:hidden;box-sizing:border-box;}</style>';
+            // setNoWrap(true) — вместо переноса по словам текст обрезается
+            // многоточием (text-overflow:ellipsis требует white-space:nowrap
+            // и overflow:hidden — оба уже нужны здесь). Высота строки
+            // становится гарантированно постоянной, угадывать перенос не
+            // нужно (см. estimateExtraHeight/report_pagination_px).
+            $style = $this->noWrap
+                ? '<style>.pf2-blk td{padding:2px 3px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;box-sizing:border-box;}</style>'
+                : '<style>.pf2-blk td{padding:2px 3px;word-wrap:break-word;overflow-wrap:break-word;overflow:hidden;box-sizing:border-box;}</style>';
+            // .pf2-pagebreak (див разрыва, см. newPage()) без CSS высоты не
+            // виден вообще — на ЭКРАНЕ конец одного листа сливается с началом
+            // следующего в сплошной поток, не видно, где границы печатных
+            // страниц. На ПЕЧАТИ этот зазор не нужен (там разрыв и так
+            // физический край бумаги), поэтому height:0 — базовое правило,
+            // а видимый зазор — ТОЛЬКО override под @media screen (более
+            // специфичный контекст в каскаде побеждает). Высота/отступы
+            // заданы именно в CSS, не в inline-style у самого div — inline
+            // всегда выигрывает по специфичности у любого <style>, поэтому
+            // управлять @media screen-override из inline было бы невозможно.
+            $style .= '<style>.pf2-pagebreak{height:0;margin:0;padding:0;overflow:hidden}'
+                . '.pf2-pagebreak-label{display:none}'
+                . '@media screen{.pf2-pagebreak{display:block;height:24px;border-top:1px dashed #bbb;margin:8px 0 0;position:relative;overflow:visible}'
+                . '.pf2-pagebreak-label{display:inline-block;position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:#fff;padding:0 8px;font:11px sans-serif;color:#888}}</style>';
             return $this->emit($style . $shell);
         }
         return $this->emit($this->htmlShell);
@@ -306,10 +436,13 @@ class ReportEngine
         if ($html === null) {
             return '';
         }
-
         $this->pageStart = false;
 
-        $height = $this->blockRows[strtolower($name)] ?? 1;
+        // Базовая высота (из шаблона, одна строка) + динамическая надбавка,
+        // если РЕАЛЬНОЕ значение текстового поля шире своей колонки и реально
+        // перенесётся на 2+ строки (см. estimateExtraHeight/report_pagination_px
+        // — фиксированная ширина колонки не меняется, перенос считаем всегда).
+        $height = ($this->blockRows[strtolower($name)] ?? 1) + $this->estimateExtraHeight($name, $vars);
         $this->lineNumber += $height;
 
         if ($this->pageSize > 0) {
@@ -317,7 +450,14 @@ class ReportEngine
             $this->pageEnd    = $this->linesLeft <= 0;
         }
 
-        return $this->emit($this->wrapBlock($name, $html));
+        $wrapped = $this->wrapBlock($name, $html);
+        if ($this->debugRemainingSpace && $this->pageSize > 0) {
+            $wrapped .= '<div style="font:10px monospace;color:#fff;background:#c0392b;'
+                . 'padding:1px 4px;display:inline-block">' . htmlspecialchars($name)
+                . ': высота ' . $height . 'px, осталось ' . $this->linesLeft
+                . 'px (лист ' . $this->pageNumber . ')</div>';
+        }
+        return $this->emit($wrapped);
     }
 
     /**
@@ -347,12 +487,38 @@ class ReportEngine
      * Аналог перехода страницы в PFORM: pageNumber++, linesLeft = pageSize,
      * _p_pr_topl = 1 (pageStart = true).
      *
-     * Вызывать после рендера подвала страницы, перед рендером шапки следующей.
+     * В HTML/печати одного сброса счётчиков недостаточно (в отличие от
+     * текстового PFORM, где "новая страница" была буквальной командой
+     * принтеру) — нужно ЕЩЁ явно заставить браузер/PDF-движок разорвать
+     * страницу именно в этом месте (page-break-before), иначе следующий блок
+     * просто продолжит течь на текущей странице, а весь наш точный подсчёт
+     * px (см. TemplateCompiler::blockHeightPx) останется чисто внутренним и
+     * ни на что не повлияет. Печатается пустой div нулевой высоты — сам
+     * разрыв ничего не рисует, только переносит то, что идёт ПОСЛЕ него.
+     *
+     * Вызывается автоматически из print() при pageEnd — руками дёргать не
+     * нужно (см. память report_pagination_px).
      */
     public function newPage(): void
     {
+        // Футер страницы — ДО разрыва, пока он ещё на текущей (заканчивающейся) странице.
+        if ($this->pageEndCallback !== null) {
+            ($this->pageEndCallback)();
+        }
+        // class="pf2-pagebreak" — на экране (не на печати) даёт видимый
+        // зазор между листами (см. CSS в startDocument()): height:0 в
+        // inline-style обязателен для ПЕЧАТИ (разрыв не должен ничего
+        // рисовать), а на экране браузер иначе сливает конец одной страницы
+        // с началом следующей в один сплошной поток — не видно, где разрыв.
+        // Номер страницы внутри (.pf2-pagebreak-label) — только на экране
+        // (display:none по умолчанию, см. CSS), чтобы при пролистывании
+        // длинного отчёта было видно, где находишься — на печати не нужен
+        // и не должен появляться (номер страницы там даёт сам браузер).
+        $upcomingPage = $this->pageNumber + 1;
+        echo $this->emit('<div class="pf2-pagebreak" style="page-break-before:always;break-before:page;">'
+            . '<span class="pf2-pagebreak-label">— страница ' . $upcomingPage . ' —</span></div>');
         $this->pageNumber++;
-        $this->linesLeft  = $this->pageSize;
+        $this->linesLeft  = $this->effectivePageSize();
         $this->pageEnd    = false;
         $this->pageStart  = true;     // аналог _p_pr_topl
         $this->prevValues = [];       // сбросить подавление повторов
@@ -494,6 +660,13 @@ class ReportEngine
      */
     public function print(string $name, array $vars = []): void
     {
+        // Проверка "поместится ли" — ДО печати, не после (см. память
+        // report_pagination_px, 2026-07-22): если проверять уже НАПЕЧАТАННЫЙ
+        // блок, он необратимо остаётся на старой (переполненной) странице —
+        // разрыв случится уже ПОСЛЕ него, что неправильно. Блок, который не
+        // влезает, должен уйти на новую страницу ЦЕЛИКОМ, а не наполовину.
+        $this->breakBeforeIfWontFit($name, $vars);
+
         // Авто-повтор заголовка после newPage() (onStartPage)
         if ($this->pageStart && $this->startPageBlock !== null) {
             $lowerName = strtolower($name);
@@ -504,6 +677,12 @@ class ReportEngine
         }
 
         echo $this->renderBlock($name, $vars);
+        // Страховка на случай непредвиденного переноса, который не поймала
+        // проверка выше (например, оценка ширины символа неточна) — не
+        // основной путь, а резервный: к этому моменту блок уже напечатан,
+        // "сманеврировать" для НЕГО самого поздно, но хотя бы следующий блок
+        // начнётся с чистой страницы.
+        $this->autoBreakIfPageEnd();
 
         $key = strtolower($name);
         if (!isset($this->subHandlers[$key])) {
@@ -517,12 +696,45 @@ class ReportEngine
 
             $hdrPrinted = false;
             foreach ($subRows as $subRow) {
+                $this->breakBeforeIfWontFit($subData, $subRow);
                 if (!$hdrPrinted && $subHdr !== '' && $this->hasBlock($subHdr)) {
                     echo $this->renderBlock($subHdr, $vars);
                     $hdrPrinted = true;
                 }
                 echo $this->renderBlock($subData, $subRow);
+                $this->autoBreakIfPageEnd();
             }
+        }
+    }
+
+    /**
+     * Проверяет ДО рендера, поместится ли блок с РЕАЛЬНЫМИ данными (включая
+     * перенос текстовых полей, см. estimateExtraHeight) в оставшееся место
+     * на странице — если нет, разрыв страницы происходит СЕЙЧАС, до печати
+     * этого блока, а не после (см. print()).
+     */
+    private function breakBeforeIfWontFit(string $name, array $vars): void
+    {
+        if ($this->pageSize <= 0 || $this->linesLeft <= 0) {
+            return; // без пагинации, либо разрыв уже случился на предыдущем шаге
+        }
+        $height = ($this->blockRows[strtolower($name)] ?? 1) + $this->estimateExtraHeight($name, $vars);
+        if ($height > $this->linesLeft) {
+            $this->newPage();
+        }
+    }
+
+    /**
+     * Если после только что напечатанного блока страница заполнена (pageEnd) —
+     * автоматически перейти на новую (newPage(): реальный CSS-разрыв + сброс
+     * счётчиков + пометка "повторить шапку колонок на след. print()"). Не
+     * нужно руками звать newPage() в каждом отчёте — print() делает это сам.
+     * Отчёт, не вызвавший setPageSize(), не пагинируется вообще (pageSize=0).
+     */
+    private function autoBreakIfPageEnd(): void
+    {
+        if ($this->pageSize > 0 && $this->pageEnd) {
+            $this->newPage();
         }
     }
 
@@ -536,6 +748,47 @@ class ReportEngine
     public function onStartPage(string $block): static
     {
         $this->startPageBlock = strtolower($block);
+        return $this;
+    }
+
+    /**
+     * Зарегистрировать callback, вызываемый ПЕРЕД разрывом страницы (в
+     * отличие от onStartPage — тот повторяет блок ПОСЛЕ разрыва, наверху
+     * следующей страницы). Нужен для "итого по странице" — колонтитул внизу
+     * КАЖДОЙ страницы с накопленным на ней итогом.
+     *
+     * В отличие от повтора шапки (`<thead>` — нативный, надёжный механизм
+     * браузера при печати), для футера внизу страницы такого же надёжного
+     * нативного аналога в HTML/CSS нет (см. память report_pagination_px —
+     * `<tfoot>`/`@page{@bottom-center}` поддерживаются непоследовательно,
+     * особенно в Firefox). Но раз разрыв страницы у нас управляется САМИ
+     * (через newPage(), не браузер), мы можем распечатать футер именно в
+     * момент разрыва — тут это надёжно, т.к. полностью под нашим контролем.
+     *
+     * Колбэк должен сам вывести (echo/renderBlock) свой блок и сбросить
+     * постраничные накопители в вызывающем коде (через use (&$var)) — движок
+     * не знает бизнес-смысла "итого по странице", это дело автора отчёта.
+     *
+     * $footerBlock — имя блока футера. Если задано, движок РЕЗЕРВИРУЕТ под него
+     * место в конце страницы: полезная высота листа уменьшается на высоту этого
+     * блока × $reserveFactor. Без резерва футер печатается ПОВЕРХ уже заполненной
+     * до предела страницы и выталкивается на следующий лист. $reserveFactor=1.2
+     * (запас +20%) — гарантия, что футер впишется на текущий лист даже при
+     * небольшой погрешности оценки высоты (см. память report_pagination_px).
+     */
+    public function onPageEnd(callable $callback, ?string $footerBlock = null, float $reserveFactor = 1.2): static
+    {
+        $this->pageEndCallback = $callback;
+        if ($footerBlock !== null) {
+            $h = $this->blockRows[strtolower($footerBlock)] ?? 0;
+            $this->pageFooterReservePx = (int)ceil($h * $reserveFactor);
+        }
+        // Резерв применяется к ТЕКУЩЕЙ странице тоже — пересчитать остаток, если
+        // страница уже открыта (onPageEnd обычно зовут до печати первых блоков,
+        // но подстрахуемся: без этого первая страница осталась бы без резерва).
+        if ($this->pageSize > 0) {
+            $this->linesLeft = min($this->linesLeft, $this->effectivePageSize());
+        }
         return $this;
     }
 
@@ -1022,11 +1275,12 @@ class ReportEngine
             // всегда короткое число. Авторы шаблонов исторически задают этой
             // колонке слишком узкую ширину (напр. 20px, рассчитанную ещё до
             // того как появился обязательный padding между колонками, см.
-            // .pf2-blk) — из-за word-break:break-all двузначный номер тогда
-            // переносится посимвольно ("1"/"0"), что выглядит хуже, чем
-            // слитый текст. nowrap гарантирует, что само число никогда не
-            // разорвётся — в редком случае нехватки места оно чуть перекроет
-            // соседнюю ячейку, но останется читаемым целиком, а не разбитым.
+            // .pf2-blk) — сплошное число без пробелов при нехватке места всё
+            // равно может перенестись посимвольно ("1"/"0", overflow-wrap
+            // рвёт и цельные слова как крайнюю меру). nowrap гарантирует, что
+            // само число никогда не разорвётся — в редком случае нехватки
+            // места оно чуть перекроет соседнюю ячейку, но останется
+            // читаемым целиком, а не разбитым.
             //
             // {$__rownum__,N} — автор шаблона может явно указать, на сколько
             // цифр рассчитан номер строки (напр. до 999 строк → N=3). min-width
@@ -1039,17 +1293,125 @@ class ReportEngine
                 $formatted = "<span style=\"{$style}\">{$formatted}</span>";
             } elseif (!empty($chunk['nowrap'])) {
                 // {$field:nowrap} — тот же приём, но по явному запросу автора
-                // шаблона для любого поля (не только __rownum__). Нужен, потому
-                // что .pf2-blk форсирует word-break:break-all на всех td (см.
-                // startDocument()) — заголовки/названия в шапке отчёта иначе
-                // переносятся посимвольно на узких колонках. В отличие от
-                // __rownum__ здесь нет min-width — просто "не рвать это поле".
+                // шаблона для любого поля (не только __rownum__). Нужен для
+                // сплошного текста без пробелов (коды, номера документов) на
+                // узких колонках — иначе overflow-wrap может порвать и его
+                // как крайнюю меру. В отличие от __rownum__ здесь нет
+                // min-width — просто "не рвать это поле".
                 $formatted = '<span style="white-space:nowrap">' . $formatted . '</span>';
             }
             $out[] = $formatted;
         }
 
         return implode('', $out);
+    }
+
+    /**
+     * Сколько строк реально займёт текстовое поле, если браузер перенесёт
+     * его по словам (см. память report_pagination_px — фиксированная ширина
+     * колонки не меняется, при переносе строка становится выше). Оценка, не
+     * точный расчёт — у нас пропорциональный шрифт (Arial), не моноширинный,
+     * как было в текстовом PFORM/DOS, где символы считались впрямую.
+     * avgCharWidth ≈ 0.55×fontSize — стандартная эмпирическая оценка средней
+     * ширины символа Arial для смешанного текста (не точная метрика шрифта,
+     * т.к. в PHP нет доступа к реальному рендерингу браузера).
+     */
+    private function estimateWrappedLines(string $text, int $colWidthPx, int $fontSizePx): int
+    {
+        if ($colWidthPx <= 0 || $text === '') {
+            return 1;
+        }
+        $avgCharWidth = 0.55 * $fontSizePx;
+        $usableWidth  = max(1, $colWidthPx - 8); // допуск на padding ячейки
+        $charsPerLine = max(1, (int)floor($usableWidth / $avgCharWidth));
+        $len = mb_strlen($text);
+        return max(1, (int)ceil($len / $charsPerLine));
+    }
+
+    /**
+     * Динамическая надбавка к высоте блока из-за переноса текстового поля.
+     * Проверяются ТОЛЬКО текстовые поля (не число/дата — короткие, не
+     * переносятся на практике) без флага nowrap. Высота строки определяется
+     * САМЫМ проблемным полем в ней (максимум числа строк), а не суммой всех
+     * полей — перенос одного поля не удлиняет строку сверх своей же высоты,
+     * если остальные поля в неё укладываются.
+     */
+    private function estimateExtraHeight(string $name, array $vars): int
+    {
+        $key = strtolower($name);
+        if (!isset($this->compiled[$key])) {
+            return 0;
+        }
+        $maxLines = 1;
+        $maxLineFontSize = 12;
+
+        // Проход 1: составные ячейки — 2+ поля (+ статический текст: "Doc #",
+        // "&rarr;" и т.п.) делят одну физическую строку (см. doc_header —
+        // "Doc #{$kd_dk} — {$dt_dk}" и "{$ps_name} &rarr; {$sk_name}" в одной
+        // <td>). Проход 2 ниже оценивает КАЖДОЕ поле отдельно против ширины
+        // всей ячейки и такие случаи пропускает — каждое поле само по себе
+        // короткое, но вместе с остальным текстом строка не помещается
+        // (найдено 2026-07-22 на doc_header через enableDebugRemainingSpace —
+        // реальный перенос "Warehouse" на вторую строку модель не видела
+        // вообще, высота считалась как для одной строки).
+        foreach ($this->cellGroups[$key] ?? [] as $group) {
+            if ($group['width'] <= 0) continue;
+            $text = $group['template'];
+            foreach ($group['placeholders'] as $i => $placeholder) {
+                $fieldName = $group['fields'][$i];
+                $raw = (string)($vars[$fieldName] ?? $vars[strtolower($fieldName)] ?? $vars[strtoupper($fieldName)] ?? '');
+                $text = str_replace($placeholder, $raw, $text);
+            }
+            $lines = $this->estimateWrappedLines($text, $group['width'], $group['fontSize']);
+            if ($lines > $maxLines) {
+                $maxLines = $lines;
+                $maxLineFontSize = $group['fontSize'];
+            }
+        }
+
+        // Проход 2: одиночные текстовые поля (как раньше) — своя ячейка,
+        // без соседей, старая оценка "поле против ширины колонки" точна.
+        foreach ($this->compiled[$key] as $chunk) {
+            if (is_string($chunk) || $chunk['sum_of_field'] !== null) {
+                continue;
+            }
+            if (!empty($chunk['nowrap']) || in_array($chunk['fmt'], ['f', 'date', 'datetime'], true)) {
+                continue; // числовые/датные/явно nowrap — не переносятся
+            }
+            $fieldName = $chunk['name'];
+            $geo = $this->fieldGeometry[$key][$fieldName] ?? null;
+            if ($geo === null || $geo['width'] <= 0) {
+                continue;
+            }
+            $raw = (string)($vars[$fieldName] ?? $vars[strtolower($fieldName)] ?? $vars[strtoupper($fieldName)] ?? '');
+            if ($raw === '') {
+                continue;
+            }
+            // Поле содержит готовую HTML-разметку (например {$logo} — целый
+            // <img src="data:...base64,...">, тысячи символов) — это не
+            // обычный видимый текст, который может перенестись по словам,
+            // а уже готовый элемент разметки. Найдено 2026-07-22: без этой
+            // проверки {$logo} трактовался как текст шириной в тысячи
+            // символов против колонки логотипа (~93px) и давал чудовищно
+            // завышенную оценку переноса (см. память report_pagination_px).
+            if (str_contains($raw, '<')) {
+                continue;
+            }
+            $lines = $this->estimateWrappedLines($raw, $geo['width'], $geo['fontSize']);
+            if ($lines > $maxLines) {
+                $maxLines = $lines;
+                $maxLineFontSize = $geo['fontSize'];
+            }
+        }
+        if ($maxLines <= 1) {
+            return 0;
+        }
+        // 1.0636 — коэффициент высоты строки на px размера шрифта, из реальной
+        // калибровки пользователя (см. память report_pagination_px) — без
+        // фиксированной надбавки (padding/border), та уже учтена в базовой
+        // высоте строки блока, здесь считаем только ДОПОЛНИТЕЛЬНЫЕ строки.
+        $lineHeight = (int)round(1.0636 * $maxLineFontSize);
+        return ($maxLines - 1) * $lineHeight;
     }
 
     private function formatValue(string $raw, array $chunk): string
@@ -1118,7 +1480,9 @@ class ReportEngine
             ? substr($html, $closePos)
             : "</table>\n</body>\n</html>\n";
 
-        [$this->blocks, $this->compiled, $this->blockRows] = $this->extractBlocks($html);
+        [$this->blocks, $this->compiled, $this->blockRows, $fieldGeometry, $cellGroups] = $this->extractBlocks($html);
+        $this->fieldGeometry = array_merge($this->fieldGeometry, $fieldGeometry);
+        $this->cellGroups    = array_merge($this->cellGroups, $cellGroups);
         $this->rebuildHtmlShell();
     }
 
@@ -1128,11 +1492,13 @@ class ReportEngine
         $blocks = $result[0]; $compiled = $result[1]; $blockRows = $result[2];
         // Мержим, не перезаписываем — include() не должен терять стили первого шаблона
         $this->blockStyles = array_merge($this->blockStyles, $result[3] ?? []);
+        $fieldGeometry = $result[4] ?? [];
+        $cellGroups    = $result[5] ?? [];
         if (isset($blocks['config'])) {
             $this->applyConfig($blocks['config']);
-            unset($blocks['config'], $compiled['config'], $blockRows['config']);
+            unset($blocks['config'], $compiled['config'], $blockRows['config'], $fieldGeometry['config'], $cellGroups['config']);
         }
-        return [$blocks, $compiled, $blockRows];
+        return [$blocks, $compiled, $blockRows, $fieldGeometry, $cellGroups];
     }
 
     private function applyConfig(string $configHtml): void
@@ -1165,9 +1531,20 @@ class ReportEngine
         $this->htmlShell = $shell;
     }
 
+    /**
+     * Полезная высота страницы под контент — за вычетом двух резервов:
+     *   $pageSafetyMarginPx  — общий запас на погрешность оценки высоты;
+     *   $pageFooterReservePx — место под блок футера "конец страницы" (см.
+     *                          onPageEnd), чтобы он не вытолкнулся на след. лист.
+     */
+    private function effectivePageSize(): int
+    {
+        return max(0, $this->pageSize - $this->pageSafetyMarginPx - $this->pageFooterReservePx);
+    }
+
     private function updateLinesLeft(): void
     {
-        $this->linesLeft = $this->pageSize > 0 ? $this->pageSize : 0;
+        $this->linesLeft = $this->pageSize > 0 ? $this->effectivePageSize() : 0;
         $this->pageEnd   = false;
     }
 }

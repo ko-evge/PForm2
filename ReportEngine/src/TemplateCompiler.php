@@ -75,10 +75,11 @@ class TemplateCompiler
      */
     private static function parseMarkerColumnBlocks(string $html): array
     {
-        $blocks      = [];
-        $compiled    = [];
-        $blockRows   = [];
-        $blockStyles = [];
+        $blocks        = [];
+        $compiled      = [];
+        $blockRows     = [];
+        $blockStyles   = [];
+        $fieldGeometry = [];
 
         // Разбиваем по <table> — каждая таблица может содержать блоки со своим стилем
         $tables = preg_split('/<table\b([^>]*)>/si', $html, -1, PREG_SPLIT_DELIM_CAPTURE);
@@ -144,13 +145,127 @@ class TemplateCompiler
             }
         }
 
+        $cellGroups = [];
         foreach ($blocks as $name => $tpl) {
             $compiled[$name]  = self::compileTemplate($tpl);
-            preg_match_all('/<tr\b/i', $tpl, $trm);
-            $blockRows[$name] = max(1, count($trm[0]));
+            $blockRows[$name] = self::blockHeightPx($tpl);
+            $fieldGeometry[$name] = self::extractFieldGeometry($tpl);
+            $cellGroups[$name]   = self::extractCellGroups($tpl);
         }
 
-        return [$blocks, $compiled, $blockRows, $blockStyles ?? []];
+        return [$blocks, $compiled, $blockRows, $blockStyles ?? [], $fieldGeometry ?? [], $cellGroups];
+    }
+
+    /**
+     * Ширина колонки (px) и размер шрифта (px) КАЖДОГО текстового поля —
+     * нужно для оценки автоматического переноса строки при реальных данных
+     * (см. ReportEngine::estimateWrappedLines()): ширина колонки фиксирована
+     * автором шаблона и не меняется, а фактическое значение поля (например,
+     * длинное название товара/компании) может её превысить — тогда браузер
+     * перенесёт его на 2 и более строк, и высота СТРОКИ должна вырасти
+     * соответственно, иначе разрыв страницы снова разъедется с реальной
+     * печатью (см. память report_pagination_px).
+     *
+     * Числовые поля (fmt='f'/'date'/'datetime') и поля с флагом nowrap не
+     * подвержены переносу на практике (короткие, фиксированного формата) —
+     * их геометрию тоже извлекаем (дёшево), но ReportEngine решает не
+     * применять к ним оценку переноса (см. isWrappable() там).
+     */
+    private static function extractFieldGeometry(string $tpl): array
+    {
+        $geometry = [];
+        preg_match_all('/<t[dh]\b([^>]*)>(.*?)<\/t[dh]>/si', $tpl, $cells, PREG_SET_ORDER);
+        foreach ($cells as $cell) {
+            $style = $cell[1];
+            $inner = $cell[2];
+            if (!preg_match_all('/\{\$(\w+)(?:,\d+)?(?::[\w,\(\)$,]+)?\}/i', $inner, $fm)) {
+                continue;
+            }
+            $width = 0;
+            if (preg_match('/width\s*:\s*(\d+)\s*px/i', $style, $wm)) {
+                $width = (int)$wm[1];
+            }
+            $fontSize = 12; // разумный дефолт, если автор не указал явно
+            if (preg_match('/font-size\s*:\s*(\d+)\s*px/i', $style, $fsm)) {
+                $fontSize = (int)$fsm[1];
+            }
+            foreach ($fm[1] as $fieldName) {
+                $geometry[$fieldName] = ['width' => $width, 'fontSize' => $fontSize];
+            }
+        }
+        return $geometry;
+    }
+
+    /**
+     * Ячейки с ДВУМЯ И БОЛЕЕ полями на одной физической строке (например
+     * "Doc #{$kd_dk} — {$dt_dk}" плюс "{$ps_name} &rarr; {$sk_name}" в одной
+     * <td> у doc_header) — extractFieldGeometry() выше оценивает перенос
+     * КАЖДОГО поля по отдельности против ширины всей ячейки, и пропускает
+     * случаи, когда каждое поле само по себе короткое, но вместе со
+     * статическим текстом ("Doc #", "—", "&rarr;") они не помещаются
+     * (найдено 2026-07-22 на doc_header — реальная высота была вдвое больше
+     * расчётной, движок молчал). Возвращает для каждой такой ячейки шаблон
+     * с плейсхолдерами как есть — ReportEngine::estimateExtraHeight()
+     * подставит реальные значения и оценит перенос СТРОКИ ЦЕЛИКОМ.
+     */
+    private static function extractCellGroups(string $tpl): array
+    {
+        $groups = [];
+        preg_match_all('/<t[dh]\b([^>]*)>(.*?)<\/t[dh]>/si', $tpl, $cells, PREG_SET_ORDER);
+        foreach ($cells as $cell) {
+            $style = $cell[1];
+            $inner = $cell[2];
+            if (!preg_match_all('/\{\$(\w+)(?:,\d+)?(?::[\w,\(\)$,]+)?\}/i', $inner, $fm)) {
+                continue;
+            }
+            if (count($fm[1]) < 2) {
+                continue; // одно поле — уже точно покрыто extractFieldGeometry()
+            }
+            $width = 0;
+            if (preg_match('/width\s*:\s*(\d+)\s*px/i', $style, $wm)) {
+                $width = (int)$wm[1];
+            }
+            $fontSize = 12;
+            if (preg_match('/font-size\s*:\s*(\d+)\s*px/i', $style, $fsm)) {
+                $fontSize = (int)$fsm[1];
+            }
+            $literalTemplate = trim(preg_replace('/\s+/', ' ', strip_tags($inner)));
+            $groups[] = [
+                'template'     => $literalTemplate,
+                'placeholders' => $fm[0],
+                'fields'       => $fm[1],
+                'width'        => $width,
+                'fontSize'     => $fontSize,
+            ];
+        }
+        return $groups;
+    }
+
+    /**
+     * Реальная высота блока в px — сумма высот его <tr> (не количество строк).
+     * Раньше здесь считалось количество <tr> ("строк"), унаследовано из
+     * текстового PFORM, где строка печати всегда одной и той же высоты.
+     * В HTML-отчётах высота строки различается между блоками (шапка колонок,
+     * шапка документа, данные) — печатная пагинация (ReportEngine::newPage()/
+     * pageEnd) должна знать РЕАЛЬНУЮ высоту, иначе принудительный разрыв
+     * страницы ставится не там, где контент реально кончается.
+     * DEF_ROW_H=24 — высота строки по умолчанию в editor2 (DEF_H), если
+     * автор шаблона явно не указал height у конкретной строки.
+     */
+    private static function blockHeightPx(string $tpl): int
+    {
+        $defRowH = 24;
+        preg_match_all('/<tr\b([^>]*)>/i', $tpl, $trm);
+        if (!$trm[1]) return $defRowH;
+        $sum = 0;
+        foreach ($trm[1] as $attrs) {
+            if (preg_match('/height\s*:\s*(\d+)\s*px/i', $attrs, $hm)) {
+                $sum += (int)$hm[1];
+            } else {
+                $sum += $defRowH;
+            }
+        }
+        return max(1, $sum);
     }
 
     /**
@@ -158,10 +273,11 @@ class TemplateCompiler
      */
     private static function parseCommentBlocks(string $html): array
     {
-        $blocks      = [];
-        $compiled    = [];
-        $blockRows   = [];
-        $blockStyles = []; // legacy формат не поддерживает per-block стили
+        $blocks        = [];
+        $compiled      = [];
+        $blockRows     = [];
+        $blockStyles   = []; // legacy формат не поддерживает per-block стили
+        $fieldGeometry = [];
 
         preg_match_all('/<tr\b[^>]*>.*?<\/tr>/si', $html, $m);
 
@@ -179,13 +295,15 @@ class TemplateCompiler
             }
         }
 
+        $cellGroups = [];
         foreach ($blocks as $name => $tpl) {
             $compiled[$name]  = self::compileTemplate($tpl);
-            preg_match_all('/<tr\b/i', $tpl, $trm);
-            $blockRows[$name] = max(1, count($trm[0]));
+            $blockRows[$name] = self::blockHeightPx($tpl);
+            $fieldGeometry[$name] = self::extractFieldGeometry($tpl);
+            $cellGroups[$name]   = self::extractCellGroups($tpl);
         }
 
-        return [$blocks, $compiled, $blockRows, $blockStyles ?? []];
+        return [$blocks, $compiled, $blockRows, $blockStyles ?? [], $fieldGeometry ?? [], $cellGroups];
     }
 
     /**
