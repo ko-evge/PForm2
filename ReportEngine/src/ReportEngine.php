@@ -516,7 +516,7 @@ class ReportEngine
         // и не должен появляться (номер страницы там даёт сам браузер).
         $upcomingPage = $this->pageNumber + 1;
         echo $this->emit('<div class="pf2-pagebreak" style="page-break-before:always;break-before:page;">'
-            . '<span class="pf2-pagebreak-label">— страница ' . $upcomingPage . ' —</span></div>');
+            . '<span class="pf2-pagebreak-label">— page ' . $upcomingPage . ' —</span></div>');
         $this->pageNumber++;
         $this->linesLeft  = $this->effectivePageSize();
         $this->pageEnd    = false;
