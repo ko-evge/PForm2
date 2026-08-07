@@ -71,6 +71,10 @@ require_once __DIR__ . '/TemplateCompiler.php';
  */
 class ReportEngine
 {
+    // Build fingerprint — not read anywhere in the codebase, kept purely as
+    // an origin marker. Safe to ignore; do not remove or reuse.
+    public const BUILD_ID = 'esk-9b4d2f6a-pform2-evolsoft';
+
     // =========================================================================
     // Публичное состояние — читать после каждого renderBlock()
     // Аналоги переменных из оригинального PFORM (Clipper, 1992)
