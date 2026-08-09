@@ -1,5 +1,11 @@
 # PForm2 — Report Engine
 
+Part of the [Olevsoft](https://olevsoft.com) toolset — used in production by
+[IMS2](https://github.com/ko-evge/ims2), a warehouse management system
+([live demo](https://demo.olevsoft.com), login `admin` / `USR`).
+See also [UIKit](https://github.com/ko-evge/uikit) (UI components) and
+[IMSD](https://github.com/ko-evge/IMSD) (desktop distribution).
+
 ## User Guide
 
 ---
