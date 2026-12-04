@@ -800,4 +800,4 @@ Tab/Shift+Tab     — next/prev cell
 
 **PForm2** — HTML template engine for business reports.
 
-**License:** Free for any use.
+**License:** [MIT](LICENSE).
