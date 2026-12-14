@@ -155,6 +155,19 @@ codes) mid-character on tight columns. Use `nowrap` on the specific fields
 that must stay intact; `{$__rownum__}` gets this behavior automatically
 without the flag.
 
+## HTML escaping
+
+Field values are **HTML-escaped by default**: a value such as `<b>x</b>` or `A & B` is printed as text, so data from a database (a customer name, a comment) can never inject markup or script into a document.
+
+When a value is trusted HTML on purpose — an `<img>` logo, a ready-made `<span>` — mark the field in the template with `raw`:
+
+```
+{$company_name}     — escaped: safe for any user data
+{$logo:raw}         — inserted as HTML: only for values your own code builds
+```
+
+Use `raw` only for HTML produced by your program, never for text that came from users. Older templates that put HTML into a plain `{$field}` need `:raw` added to keep working.
+
 ## Text formatting
 
 | Flag | Effect |
