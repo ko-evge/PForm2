@@ -51,6 +51,16 @@ Templates are designed in the visual Editor2 — you see a table, place fields, 
 
 ---
 
+## Known limits
+
+- **No XLSX (or other spreadsheet) export.** Outputs are HTML, PDF and ESC text.
+- **Page orientation is set once per document**, not per block or per page.
+- **No expressions inside templates** (conditions, calculated fields, user functions) — by design; do it in PHP.
+- **Page capacity is estimated, not measured.** Very tall or wrapping rows can break a page earlier or later than expected, and TCPDF and Chromium may paginate slightly differently.
+- **Templates are not validated before use.** An unknown flag or a misspelt block name is ignored rather than reported.
+
+---
+
 # Chapter 2. Concepts
 
 ## Blocks
