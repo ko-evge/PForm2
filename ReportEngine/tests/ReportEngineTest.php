@@ -23,6 +23,23 @@ class ReportEngineTest extends TestCase
         $this->assertStringContainsString('42', $html);
     }
 
+    public function testValuesAreHtmlEscapedByDefault(): void
+    {
+        $gen = $this->engine('<tr><td>{data}</td><td>{$name}</td></tr>');
+        $html = $gen->renderBlock('data', ['name' => '<script>alert(1)</script> & "x"']);
+        $this->assertStringNotContainsString('<script>', $html);
+        $this->assertStringContainsString('&lt;script&gt;', $html);
+        $this->assertStringContainsString('&amp;', $html);
+    }
+
+    public function testRawFlagInsertsTrustedHtml(): void
+    {
+        $gen = $this->engine('<tr><td>{data}</td><td>{$logo:raw}</td><td>{$name}</td></tr>');
+        $html = $gen->renderBlock('data', ['logo' => '<img src="x.png">', 'name' => '<img src="y.png">']);
+        $this->assertStringContainsString('<img src="x.png">', $html);
+        $this->assertStringNotContainsString('<img src="y.png">', $html);
+    }
+
     public function testRenderBlockUnknownNameReturnsEmpty(): void
     {
         $gen  = $this->engine('<tr><td>{data}</td><td>{$x}</td></tr>');
