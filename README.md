@@ -14,7 +14,13 @@ See also [UIKit](https://github.com/ko-evge/uikit) (UI components) and
 
 ## What is PForm2
 
-PForm2 is a report engine that turns an HTML template and data into a print-ready document. Templates are designed in the visual Editor2 — you see a table, place fields, format cells, and get a finished report.
+PForm2 is a **block printer**. A template is a library of named blocks — pieces of an HTML table with `{$fields}` in them. Your program decides which block to print, when, how many times and with which data. The engine fills the fields, keeps running totals, and cuts the output into pages.
+
+The idea in one sentence: **the template holds the look, the program holds the logic.**
+
+This is different from a classic report designer (FastReport, Crystal Reports), where the template describes a fixed structure — header, data band, footer — and the tool walks the data by itself. In PForm2 there is no such structure and no built-in loop over data. A document is whatever sequence of `print` calls your code makes. Because of that, a document can be as complex as you need: conditions, loops, nested documents and sub-details are ordinary PHP, not features of a template language. This is also why PForm2 has no `IF`/`ELSE`, calculated fields or user functions inside templates: those belong in the calling code, where they are simpler and fully testable.
+
+Templates are designed in the visual Editor2 — you see a table, place fields, format cells, and get a finished block.
 
 ## How it works
 
@@ -49,23 +55,27 @@ PForm2 is a report engine that turns an HTML template and data into a print-read
 
 ## Blocks
 
-A report consists of **blocks**. Each block is a group of table rows that prints at a specific moment. Similar to bands in FastReport.
+A **block** is a named group of table rows. It prints only when your code asks for it, and it can be printed any number of times — once, for every record, or never.
+
+Think of blocks as stamps: the template is the set of stamps, the script decides where and how often to press each one. The engine does not know that one block is a "header" and another is "data"; to the engine they are all the same kind of thing.
 
 ### Block names
 
-The engine does not impose any naming rules — you can name blocks anything you want. However, these names are commonly used by convention:
+Names are entirely yours. The engine does not impose or recognize any. The names below are only habits that make templates readable to other people:
 
-| Name | Typical usage |
+| Name | Usually used for |
 |---|---|
-| `header` | Report/document header |
-| `colheads` | Column headers |
-| `data` | Data rows |
-| `endReport` | Footer with totals |
-| `pagefooter` | Bottom of page |
-| `serial` | Sub-detail rows |
-| `groupheader` / `groupfooter` | Group breaks |
+| `header` | Top of the document |
+| `colheads` | Column captions |
+| `data` | One record |
+| `endReport` | Totals at the end |
+| `pagefooter` | Bottom of a page |
+| `serial` | Rows belonging to a record (sub-detail) |
+| `groupheader` / `groupfooter` | Start / end of a group |
 
-These are just conventions — the engine treats all block names equally. Your PHP code decides which block to render and when.
+You can have one block or fifty, name them `invoice_line` and `signature_box`, print some of them twice, or choose between two alternative footers in your code. A block that your program never prints costs nothing and does not appear.
+
+The only places where a name matters are the ones where *you* pass it to the engine: `print('data', …)`, `onStartPage('colheads')`, `onSub('data', …)`. The engine simply uses the block you named.
 
 ## The Marker Column
 
