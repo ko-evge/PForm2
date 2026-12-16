@@ -188,6 +188,15 @@ class ReportEngine
     // Загрузка шаблона
     // =========================================================================
 
+    /**
+     * Типизированные ячейки для конвертации в XLSX (HtmlToXlsx).
+     * Выключено по умолчанию — обычный HTML/печать не меняется. Когда включено,
+     * числа (f) и даты (date/datetime) выводятся как
+     * <span data-t="n|d" data-v="сырое значение">отображаемое</span>,
+     * чтобы конвертер не угадывал тип по виду текста («50,00» с запятой).
+     */
+    public static bool $typedCells = false;
+
     /** Загрузить шаблон из файла (.html или .txt). */
     public function read(string $path): static
     {
@@ -1243,7 +1252,7 @@ class ReportEngine
                 $level = $chunk['sum_of_level'];
                 $val = $this->accumulators[$field][$level] ?? 0.0;
                 unset($this->accumulators[$field][$level]);   // автоматический сброс при выводе
-                $out[] = $this->formatValue((string)$val, $chunk);
+                $out[] = $this->typedWrap((string)$val, $chunk, $this->formatValue((string)$val, $chunk));
                 continue;
             }
 
@@ -1282,6 +1291,7 @@ class ReportEngine
             if (empty($chunk['raw'])) {
                 $formatted = htmlspecialchars($formatted, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
             }
+            $formatted = $this->typedWrap($raw, $chunk, $formatted);
             // __rownum__ — единственное поле, которое полностью контролирует
             // сам движок (не автор шаблона): движок точно знает, что там
             // всегда короткое число. Авторы шаблонов исторически задают этой
@@ -1338,6 +1348,26 @@ class ReportEngine
         $charsPerLine = max(1, (int)floor($usableWidth / $avgCharWidth));
         $len = mb_strlen($text);
         return max(1, (int)ceil($len / $charsPerLine));
+    }
+
+    /** См. $typedCells: только f/date/datetime и только непустой вывод. */
+    private function typedWrap(string $raw, array $chunk, string $shown): string
+    {
+        if (!self::$typedCells || $shown === '') {
+            return $shown;
+        }
+        if ($chunk['fmt'] === 'f') {
+            $v = TemplateCompiler::normalizeNumericValue($raw);
+            return '<span data-t="n" data-v="' . rtrim(rtrim(sprintf('%.6F', $v), '0'), '.') . '">' . $shown . '</span>';
+        }
+        if ($chunk['fmt'] === 'num' && is_numeric($raw)) {
+            // {$field:num} — число показывается как есть, но в Excel уходит числом
+            return '<span data-t="n" data-v="' . $raw . '">' . $shown . '</span>';
+        }
+        if (($chunk['fmt'] === 'date' || $chunk['fmt'] === 'datetime') && preg_match('/^\d{4}-\d{2}-\d{2}/', $raw)) {
+            return '<span data-t="d" data-v="' . substr($raw, 0, 10) . '">' . $shown . '</span>';
+        }
+        return $shown;
     }
 
     /**

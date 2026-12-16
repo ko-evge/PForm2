@@ -361,7 +361,7 @@ class TemplateCompiler
      *   'acc'          int[]     — номера аккумуляторов для накопления (SUM(N) → [1..N])
      *   'sum_of_field' string|null — если не null: вывести аккумулятор (поле)
      *   'sum_of_level' int|null  — если не null: уровень аккумулятора (N в {$SUM($field,N)})
-     *   'fmt'          string    — '' | 'f' | 'date' | 'datetime' | 'upper' | 'lower'
+     *   'fmt'          string    — '' | 'f' | 'date' | 'datetime' | 'upper' | 'lower' | 'num' (число как есть, без форматирования — для Excel)
      *   'precision'    int       — знаков после запятой (для fmt='f')
      *   'maxlen'       int       — максимальная длина строки (0 = без ограничений)
      *   'digits'       int       — резерв ширины в символах, из {$field,N} (0 = не задан;
@@ -392,7 +392,7 @@ class TemplateCompiler
         if (str_contains($flags, ',')) {
             $flagList = explode(',', $flags);
         } else {
-            preg_match_all('/SUM\(\d+\)|datetime|date|upper|lower|nowrap|raw|f\d+|max\d+|[zs]/', $flags, $fm);
+            preg_match_all('/SUM\(\d+\)|datetime|date|upper|lower|nowrap|raw|num|f\d+|max\d+|[zs]/', $flags, $fm);
             $flagList = $fm[0];
         }
 
@@ -423,7 +423,7 @@ class TemplateCompiler
             } elseif (preg_match('/^f(\d+)$/i', $flag, $sm)) {
                 $chunk['fmt']       = 'f';
                 $chunk['precision'] = (int)$sm[1];
-            } elseif (in_array($flag, ['date', 'datetime', 'upper', 'lower'], true)) {
+            } elseif (in_array($flag, ['date', 'datetime', 'upper', 'lower', 'num'], true)) {
                 $chunk['fmt'] = $flag;
             } elseif (preg_match('/^max(\d+)$/i', $flag, $sm)) {
                 $chunk['maxlen'] = (int)$sm[1];

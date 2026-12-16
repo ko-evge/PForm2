@@ -84,9 +84,15 @@ Blocks are designed visually in Editor2 (a spreadsheet-like editor): add and nam
 
 A filled template renders to a paginated, printable HTML page. PDF export has two engines: TCPDF (default, pure PHP) or headless Chromium for pixel-accurate complex CSS. A separate template parser outputs plain ESC-code text for dot-matrix and receipt printers, from the same data.
 
+The same report can also be written as an Excel workbook (XLSX): `HtmlToXlsx::convert($html)` turns the finished HTML into a sheet where blocks of different widths share one column grid, numbers and dates are real numbers and dates (not text), and print-only blocks (page footers, repeated column headers) are left out. It needs only PHP's DOM and ZipArchive — no library. Set `ReportEngine::$typedCells = true` before rendering so the engine marks numbers (`:fN`, `:num`) and dates (`:date`) for the converter.
+
+## Column alignment between blocks
+
+Every block is its own table with its own column widths. Blocks printed together (header, data, subtotal, total) must share their column edges, otherwise a block looks shifted in print and adds extra narrow columns to the Excel export. Give every row of a block the same total width, make short/full variants separate blocks, and check a finished report with `HtmlToXlsx::diagnose($html)`, which lists the blocks that do not fit the table's grid.
+
 ## Known limits
 
-- **No XLSX (or other spreadsheet) export.** Outputs are HTML, PDF and ESC text.
+- **Excel export is converted from the finished HTML**, not built separately: a template whose blocks have very different column layouts is put on one shared grid (merged cells where needed), charts and images are not exported, and the result has been checked in LibreOffice only, not in Microsoft Excel.
 - **Page orientation is set once per document**, not per block or per page.
 - **No expressions inside templates** (conditions, calculated fields, user functions) — by design; do it in PHP.
 - **Page capacity is estimated, not measured.** The engine estimates how many rows fit a page from the page height and row heights, so very tall or wrapping rows can break a page earlier or later than expected, and TCPDF and Chromium may paginate slightly differently.

@@ -53,7 +53,7 @@ Templates are designed in the visual Editor2 — you see a table, place fields, 
 
 ## Known limits
 
-- **No XLSX (or other spreadsheet) export.** Outputs are HTML, PDF and ESC text.
+- **Excel export is converted from the finished HTML**, not built separately: a template whose blocks have very different column layouts is put on one shared grid (merged cells where needed), charts and images are not exported, and the result has been checked in LibreOffice only, not in Microsoft Excel.
 - **Page orientation is set once per document**, not per block or per page.
 - **No expressions inside templates** (conditions, calculated fields, user functions) — by design; do it in PHP.
 - **Page capacity is estimated, not measured.** Very tall or wrapping rows can break a page earlier or later than expected, and TCPDF and Chromium may paginate slightly differently.
@@ -86,6 +86,21 @@ Names are entirely yours. The engine does not impose or recognize any. The names
 You can have one block or fifty, name them `invoice_line` and `signature_box`, print some of them twice, or choose between two alternative footers in your code. A block that your program never prints costs nothing and does not appear.
 
 The only places where a name matters are the ones where *you* pass it to the engine: `print('data', …)`, `onStartPage('colheads')`, `onSub('data', …)`. The engine simply uses the block you named.
+
+## Keep column edges aligned across blocks
+
+Each block is its own table with its own column widths — PForm2 does not give a report one shared grid. Blocks that are printed together (a column header, the data rows under it, a subtotal, a grand total) must therefore **share their column edges**: the right edge of every column in a narrower block (a total that spans the first three columns, say) has to fall on an edge of the table above it.
+
+A block whose widths do not line up looks "shifted" in print, and in the Excel export it adds extra narrow columns. The usual way to get it wrong is a block copied from another layout: a subtotal taken from the 8-column "full" report and printed under the 6-column "short" one.
+
+Rules of thumb:
+
+- Give every row of one block the same total width and the same column edges.
+- Build short/full variants as separate blocks (`subtotal_short`, `subtotal_full`) and let the script pick one by mode.
+- Widths of the blocks used under one table should add up to the table's width, ±15 px.
+- A title block above the table may have its own layout; it is not checked.
+
+`HtmlToXlsx::diagnose($html)` reports blocks that do not fit, from the finished HTML of one report run (names, number of columns, off-grid edges). Run it in your tests for each mode of each report.
 
 ## The Marker Column
 
@@ -148,6 +163,7 @@ Flags are added after the colon, separated by commas.
 | `z` | Suppress zeros — empty string instead of "0" |
 | `s` | Suppress repeats — show value only when it changes |
 | `nowrap` | Never break this field's text mid-word — wraps output in `<span style="white-space:nowrap">` |
+| `num` | Show the value exactly as it is, but mark it as a number for the Excel export |
 
 Example:
 ```
