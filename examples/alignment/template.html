@@ -1,0 +1,26 @@
+<!-- Example: blocks printed together must share their column edges. See README, "Keep column edges aligned across blocks". -->
+<table>
+  <tr><td>{caption}</td><td></td></tr>
+  <tr style="height:18px"><td></td><td style="font-size:12px;font-weight:bold;padding:10px 0 4px 0;width:560px;">{$text}</td></tr>
+  <tr><td>{/}</td><td></td></tr>
+</table>
+<table>
+  <tr><td>{colheads}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr style="height:18px"><td></td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:60px;">Doc #</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:75px;">Date</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:195px;">Company</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:70px;">Qty</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:80px;">Cost</td><td style="font-weight:bold;font-size:11px;text-align:center;background-color:#dddddd;border:1px solid #555;width:80px;">Amount</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{data}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr style="height:18px"><td></td><td style="font-size:11px;border-bottom:1px solid #ddd;width:60px;">{$doc}</td><td style="font-size:11px;border-bottom:1px solid #ddd;width:75px;">{$date}</td><td style="font-size:11px;border-bottom:1px solid #ddd;width:195px;">{$company}</td><td style="font-size:11px;border-bottom:1px solid #ddd;text-align:right;width:70px;">{$qty:f2}</td><td style="font-size:11px;border-bottom:1px solid #ddd;text-align:right;width:80px;">{$cost:f2}</td><td style="font-size:11px;border-bottom:1px solid #ddd;text-align:right;width:80px;">{$amount:f2}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{subtotal_ok}</td><td></td><td></td><td></td><td></td></tr>
+  <tr style="height:18px"><td></td><td style="font-size:11px;font-weight:bold;background-color:#eef0f5;border:1px solid #555;width:330px;">Total:</td><td style="font-size:11px;font-weight:bold;background-color:#eef0f5;border:1px solid #555;text-align:right;width:70px;">{$qty:f2}</td><td style="font-size:11px;font-weight:bold;background-color:#eef0f5;border:1px solid #555;text-align:right;width:80px;">{$cost:f2}</td><td style="font-size:11px;font-weight:bold;background-color:#eef0f5;border:1px solid #555;text-align:right;width:80px;">{$amount:f2}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+  <tr><td>{subtotal_wrong}</td><td></td><td></td><td></td><td></td><td></td></tr>
+  <tr style="height:18px"><td></td><td style="font-size:11px;font-weight:bold;background-color:#eef0f5;border:1px solid #555;width:245px;">Total:</td><td style="font-size:11px;font-weight:bold;background-color:#eef0f5;border:1px solid #555;text-align:right;width:59px;">{$qty:f2}</td><td style="font-size:11px;font-weight:bold;background-color:#eef0f5;border:1px solid #555;width:133px;"></td><td style="font-size:11px;font-weight:bold;background-color:#eef0f5;border:1px solid #555;text-align:right;width:75px;">{$cost:f2}</td><td style="font-size:11px;font-weight:bold;background-color:#eef0f5;border:1px solid #555;text-align:right;width:78px;">{$amount:f2}</td></tr>
+  <tr><td>{/}</td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>

@@ -55,9 +55,12 @@ final class HtmlToXlsx
 
         $blocks = [];
         $seenHeads = [];
-        foreach ($dom->getElementsByTagName('table') as $table) {
+        // Блок — это либо отдельная <table class="pf2-blk blk-имя"> (режим setBlockTables(true), так работает IMS),
+        // либо <tbody class="blk-имя"> внутри одной общей таблицы (режим движка по умолчанию).
+        $xp = new DOMXPath($dom);
+        foreach ($xp->query("//table[contains(@class,'pf2-blk')] | //tbody[contains(@class,'blk-')]") as $table) {
             $cls = $table->getAttribute('class');
-            if (!str_contains($cls, 'pf2-blk') || !preg_match('/blk-([\w-]+)/', $cls, $m)) {
+            if (!preg_match('/blk-([\w-]+)/', $cls, $m)) {
                 continue;
             }
             $name = $m[1];

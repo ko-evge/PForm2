@@ -88,7 +88,7 @@ The same report can also be written as an Excel workbook (XLSX): `HtmlToXlsx::co
 
 ## Column alignment between blocks
 
-Every block is its own table with its own column widths. Blocks printed together (header, data, subtotal, total) must share their column edges, otherwise a block looks shifted in print and adds extra narrow columns to the Excel export. Give every row of a block the same total width, make short/full variants separate blocks, and check a finished report with `HtmlToXlsx::diagnose($html)`, which lists the blocks that do not fit the table's grid.
+Every block is its own table with its own column widths. Blocks printed together (header, data, subtotal, total) must share their column edges, otherwise a block looks shifted in print and adds extra narrow columns to the Excel export. Give every row of a block the same total width, make short/full variants separate blocks, and check a finished report with `HtmlToXlsx::diagnose($html)`, which lists the blocks that do not fit the table's grid. This applies to the one-table-per-block mode (`setBlockTables(true)`); in the default single-table mode columns are matched by number, so use `colspan`. A worked example is in `examples/alignment/`.
 
 ## Known limits
 

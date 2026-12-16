@@ -102,6 +102,10 @@ Rules of thumb:
 
 `HtmlToXlsx::diagnose($html)` reports blocks that do not fit, from the finished HTML of one report run (names, number of columns, off-grid edges). Run it in your tests for each mode of each report.
 
+This applies when each block is printed as its own table — `$gen->setBlockTables(true)`, the mode IMS uses, where widths are real pixels. In the default mode (the whole report is one shared `<table>`) the browser lines columns up by their number, not by pixels, so blocks with a different number of cells need `colspan` instead.
+
+**See it for yourself:** `php examples/alignment/run.php` prints one report twice — with a subtotal on the table's column edges and with a subtotal copied from another layout — and names the block that does not fit. The result is in `examples/alignment/example_output.html` (screenshot: `example_output.png`).
+
 ## The Marker Column
 
 The first column (column A) in every template is special — it contains block names. **This column is never printed.** It tells the engine where each block starts and ends.

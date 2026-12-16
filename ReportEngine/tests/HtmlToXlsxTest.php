@@ -117,4 +117,14 @@ class HtmlToXlsxTest extends TestCase
               . $this->tbl('subtotal', [[[330, 'x', ''], [70, 'y', ''], [80, 'u', ''], [80, 'v', '']]]);
         $this->assertSame([], HtmlToXlsx::diagnose($html));
     }
+
+    public function testBlocksInOneSharedTableAreSupportedToo(): void
+    {
+        // режим движка по умолчанию: блоки — <tbody class="blk-имя"> внутри одной <table>
+        $html = '<table><tbody class="blk-data"><tr><td style="width:100px">A</td><td style="width:100px">B</td></tr></tbody>'
+              . '<tbody class="blk-total"><tr><td style="width:200px">T</td></tr></tbody></table>';
+        $xml = $this->sheetXml(HtmlToXlsx::convert($html));
+        $this->assertSame(2, substr_count($xml, '<row '));
+        $this->assertSame(1, substr_count($xml, '<mergeCell '));
+    }
 }
